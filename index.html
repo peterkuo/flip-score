@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eae6de">
+  <meta name="description" content="Flip Score — a tactile split-flap offline scoreboard for badminton, table tennis, volleyball, and basketball.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Flip Score">
+  <meta property="og:description" content="Tactile split-flap offline scoreboard with realistic flip animation, crisp click sound, sets, serve indicator, swap sides, undo, and wake lock.">
+  <title>Flip Score</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./sound.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorMessage" data-text="errorFallback">Something went wrong.</span>
+    <div class="error-actions">
+      <button id="errorReset" type="button" data-text="resetAllBtn">Reset data</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle">Flip Score</strong>
+        <small id="version" class="version-stamp" dir="ltr">v001 · Beta <span class="author-tag">by TaiOne</span></small>
+      </div>
+      <div class="topbar-actions">
+        <button id="soundToggleTop" class="icon-btn" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="m22 9-6 6"/>
+            <path d="m16 9 6 6"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn help-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="board" aria-label="Scoreboard" dir="ltr">
+      <!-- Left / Top Team Panel -->
+      <article class="team-panel" id="panelA" data-side="0">
+        <div class="team-head">
+          <button id="serveBtnA" class="serve-btn" type="button" aria-label="Serve" aria-pressed="true">
+            <span class="serve-dot" aria-hidden="true"></span>
+            <span class="serve-label" data-text="serveShort">SRV</span>
+          </button>
+          <button id="teamNameBtnA" class="team-name-btn" type="button" aria-label="Edit team name">
+            <span class="team-stripe" id="stripeA" aria-hidden="true"></span>
+            <span class="team-name-text" id="teamNameA" dir="auto">Home</span>
+          </button>
+          <span class="status-pill" id="statusPillA" hidden></span>
+        </div>
+
+        <button id="flapBtnA" class="flap-stage" type="button" aria-label="Add point">
+          <span class="hinge-pin hinge-left" aria-hidden="true"></span>
+          <span class="hinge-pin hinge-right" aria-hidden="true"></span>
+          <span class="flap-unit" id="flapA" data-digits="2">
+            <span class="flap-half flap-top flap-static-top"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-static-bottom"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-top flap-leaf-top" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-leaf-bottom" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-seam" aria-hidden="true"></span>
+          </span>
+        </button>
+
+        <div class="team-foot">
+          <button id="minusBtnA" class="sub-btn" type="button" aria-label="Minus 1">−1</button>
+          <div class="bball-pts" id="bballPtsA" hidden>
+            <button id="plus2BtnA" class="pts-btn" type="button">+2</button>
+            <button id="plus3BtnA" class="pts-btn" type="button">+3</button>
+          </div>
+          <span class="tap-hint" data-text="tapAdd">Tap plate +1</span>
+        </div>
+      </article>
+
+      <!-- Center Mechanical Bridge -->
+      <aside class="bridge" aria-label="Match controls">
+        <div class="sport-tag" id="sportBadge">Badminton · 21</div>
+
+        <div class="sets-rack" role="group" aria-label="Sets">
+          <button id="setBtnA" class="set-flap" type="button" aria-label="Left team sets">
+            <span class="set-num" id="setNumA">0</span>
+            <span class="set-seam" aria-hidden="true"></span>
+          </button>
+          <span class="sets-label" id="setsLabel" data-text="setsLabel">SETS</span>
+          <button id="setBtnB" class="set-flap" type="button" aria-label="Right team sets">
+            <span class="set-num" id="setNumB">0</span>
+            <span class="set-seam" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="bridge-actions">
+          <button id="swapBtn" class="ctrl-btn" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7 4-4 4 4 4"/>
+              <path d="M3 8h13a4 4 0 0 1 0 8h-1"/>
+              <path d="m17 20 4-4-4-4"/>
+              <path d="M21 16H8a4 4 0 0 1 0-8h1"/>
+            </svg>
+            <span data-text="swapBtn">Swap</span>
+          </button>
+          <button id="undoBtn" class="ctrl-btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7v6h6"/>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+            <span data-text="undoBtn">Undo</span>
+          </button>
+        </div>
+
+        <button id="nextSetBtn" class="primary-action" type="button" hidden>
+          <span id="nextSetText" data-text="nextSetBtn">Next Set</span>
+        </button>
+        <button id="shareWinBtn" class="primary-action share-win-btn" type="button" hidden>
+          <span data-text="shareResultBtn">Share Result</span>
+        </button>
+      </aside>
+
+      <!-- Right / Bottom Team Panel -->
+      <article class="team-panel" id="panelB" data-side="1">
+        <div class="team-head">
+          <button id="serveBtnB" class="serve-btn" type="button" aria-label="Serve" aria-pressed="false">
+            <span class="serve-dot" aria-hidden="true"></span>
+            <span class="serve-label" data-text="serveShort">SRV</span>
+          </button>
+          <button id="teamNameBtnB" class="team-name-btn" type="button" aria-label="Edit team name">
+            <span class="team-stripe" id="stripeB" aria-hidden="true"></span>
+            <span class="team-name-text" id="teamNameB" dir="auto">Guest</span>
+          </button>
+          <span class="status-pill" id="statusPillB" hidden></span>
+        </div>
+
+        <button id="flapBtnB" class="flap-stage" type="button" aria-label="Add point">
+          <span class="hinge-pin hinge-left" aria-hidden="true"></span>
+          <span class="hinge-pin hinge-right" aria-hidden="true"></span>
+          <span class="flap-unit" id="flapB" data-digits="2">
+            <span class="flap-half flap-top flap-static-top"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-static-bottom"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-top flap-leaf-top" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-leaf-bottom" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-seam" aria-hidden="true"></span>
+          </span>
+        </button>
+
+        <div class="team-foot">
+          <button id="minusBtnB" class="sub-btn" type="button" aria-label="Minus 1">−1</button>
+          <div class="bball-pts" id="bballPtsB" hidden>
+            <button id="plus2BtnB" class="pts-btn" type="button">+2</button>
+            <button id="plus3BtnB" class="pts-btn" type="button">+3</button>
+          </div>
+          <span class="tap-hint" data-text="tapAdd">Tap plate +1</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Settings & Help Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-body">
+      <!-- R053 Share panel at top of Help -->
+      <section class="panel-block share-block">
+        <h3 data-text="shareTitle">Share Score &amp; Setup</h3>
+        <div class="btn-row">
+          <button id="shareBtn" class="dlg-btn dlg-primary" type="button" data-text="shareScoreBtn">Share Score</button>
+          <button id="copyScoreBtn" class="dlg-btn" type="button" data-text="copyTextBtn">Copy Result</button>
+          <button id="copyUrlBtn" class="dlg-btn" type="button" data-text="copyLinkBtn">Copy Link</button>
+        </div>
+        <p class="hint-line" id="shareStatus" role="status" hidden></p>
+      </section>
+
+      <!-- Match & Preferences -->
+      <section class="panel-block">
+        <h3 data-text="settingsTitle">Match &amp; Preferences</h3>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="sportLabel">Sport preset</span>
+            <select id="sportSelect">
+              <option value="badminton" data-text="sportBadminton">Badminton</option>
+              <option value="tabletennis" data-text="sportTableTennis">Table Tennis</option>
+              <option value="volleyball" data-text="sportVolleyball">Volleyball</option>
+              <option value="basketball" data-text="sportBasketball">Basketball</option>
+              <option value="custom" data-text="sportCustom">Custom</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span data-text="targetLabel">Points per set</span>
+            <input id="targetScoreInput" type="number" min="0" max="199" inputmode="numeric" value="21">
+          </label>
+
+          <label class="field">
+            <span data-text="bestOfLabel">Best of</span>
+            <select id="bestOfSelect">
+              <option value="1" data-text="bestOf1">1 set</option>
+              <option value="3" data-text="bestOf3">3 sets</option>
+              <option value="5" data-text="bestOf5">5 sets</option>
+              <option value="7" data-text="bestOf7">7 sets</option>
+              <option value="0" data-text="bestOfFree">Free play</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span data-text="themeLabel">Theme</span>
+            <select id="themeSelect">
+              <option value="light" data-text="themeLight">Warm Studio</option>
+              <option value="dark" data-text="themeDark">Arena Dark</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span data-text="teamALabel">Team A</span>
+            <input id="teamAInput" type="text" maxlength="24" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span data-text="teamBLabel">Team B</span>
+            <input id="teamBInput" type="text" maxlength="24" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <input id="autoServeToggle" type="checkbox" checked>
+            <span data-text="autoServeLabel">Auto-rotate serve by sport rules</span>
+          </label>
+
+          <label class="toggle-row">
+            <input id="soundToggle" type="checkbox" checked>
+            <span data-text="soundLabel">Crisp flip-flap sound</span>
+          </label>
+
+          <label class="toggle-row">
+            <input id="wakeLockToggle" type="checkbox" checked>
+            <span data-text="wakeLockLabel">Keep screen awake (Wake Lock)</span>
+          </label>
+        </div>
+
+        <p class="hint-line" id="wakeLockStatus" role="status"></p>
+
+        <div class="btn-row action-row">
+          <button id="testSoundBtn" class="dlg-btn" type="button" data-text="testSoundBtn">Test Sound</button>
+          <button id="resetSetBtn" class="dlg-btn" type="button" data-text="resetSetBtn">Clear Current Set</button>
+          <button id="newMatchBtn" class="dlg-btn dlg-danger" type="button" data-text="newMatchBtn">New Match (0:0)</button>
+        </div>
+      </section>
+
+      <!-- Guide (R034 segmented with bold key points) -->
+      <section class="panel-block guide-block">
+        <h3 data-text="guideTitle">How to Use</h3>
+        <p id="guideScoring"></p>
+        <p id="guideSides"></p>
+        <p id="guideShortcuts"></p>
+        <p id="guidePrivacy"></p>
+      </section>
+
+      <!-- web:install -->
+      <section class="panel-block install-block">
+        <button id="update" type="button" class="dlg-btn" data-text="checkUpdate" hidden>Check for updates and install</button>
+        <p data-text="browserUpdates"></p>
+        <span id="updateStatus" role="status"></span>
+        <a id="offline" href="./offline.html" download="flip-score.html">
+          <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+        </a>
+        <p data-text="downloadHelp"></p>
+        <details id="versions">
+          <summary data-text="pastTitle">Version history</summary>
+          <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+          <p data-text="pastHint"></p>
+          <p id="versionNotice" role="status" hidden></p>
+          <ul id="pastVersions"></ul>
+          <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+        </details>
+        <h3>iPhone / iPad</h3>
+        <p data-text="installApple"></p>
+        <h3>Android</h3>
+        <p data-text="installAndroid"></p>
+      </section>
+      <!-- /web:install -->
+
+      <footer>
+        <p data-text="author"></p>
+        <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Inline Team Name Edit Dialog -->
+  <dialog id="teamDialog" class="compact-dialog" aria-labelledby="teamDialogTitle">
+    <form id="teamDialogForm" class="compact-form">
+      <div class="dialog-head">
+        <h2 id="teamDialogTitle" data-text="editTeamTitle">Edit Team Name</h2>
+        <button id="teamDialogClose" class="icon-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="compact-body">
+        <input id="teamDialogInput" type="text" maxlength="24" autocomplete="off" required>
+        <div class="btn-row">
+          <button id="teamDialogCancel" class="dlg-btn" type="button" data-text="cancelBtn">Cancel</button>
+          <button class="dlg-btn dlg-primary" type="submit" data-text="saveBtn">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
