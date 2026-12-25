@@ -39,10 +39,26 @@ node tools/preview.mjs
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 
-- 儲存庫：`https://github.com/peterkuo/flip-score`（公開）
-- 分支與 Pages 來源：`main` 根目錄
-- 正式網址：`https://peterkuo.github.io/flip-score/`
-- 發布狀態：發布中（發布完成後同步更新此節與佇列狀態）
+- 儲存庫：`https://github.com/peterkuo/flip-score`（公開，待建倉）
+- 分支與 Pages 來源：`main` 根目錄（本機 `main` 初始提交 `d99b034c860478adbdac2f339ca8c51ca5268297` 已完成）
+- 正式網址：`https://peterkuo.github.io/flip-score/`（尚未上線）
+- 發布狀態：**受阻於 GitHub secondary rate limit**（`GraphQL: You have created too many repositories, too quickly. Please try again later. (createRepository)`）。已於 `2026-12-25` 透過 `gh-throttle.mjs` 設定全域冷卻 1800 秒，避免跨對話重複撞牆。
+
+### 冷卻解除後的一鍵接續發布指令
+
+```powershell
+# 1. 取得鎖並確認節流閘道已放行
+node C:\projects\webApp\webapp-kit\tools\gh-throttle.mjs status
+node C:\projects\webApp\webapp-kit\tools\gh-throttle.mjs acquire --wait 90 --owner antigravity-flip-score
+
+# 2. 建倉、推送與啟用 Pages
+Set-Location C:\projects\webApp\flip-score
+gh repo create peterkuo/flip-score --public --source . --remote origin --description "Tactile offline split-flap scoreboard for badminton, table tennis, volleyball, and basketball." --homepage "https://peterkuo.github.io/flip-score/" --push
+gh api -X POST repos/peterkuo/flip-score/pages -f "source[branch]=main" -f "source[path]=/"
+
+# 3. 正式站上線確認後，排入 webApps 公開目錄投遞箱（勿搶 webApps 鎖）
+node C:\projects\webApp\webapp-kit\tools\directory-queue.mjs enqueue flip-score --version v001 --sha $(git rev-parse HEAD) --url https://peterkuo.github.io/flip-score/
+```
 
 ## 已測項目與結果、實機待測項目
 
@@ -54,8 +70,8 @@ node tools/preview.mjs
 
 ## 公開目錄與 Local 清單狀態
 
-- 公開目錄 `webApps`：依一次性授權走投遞箱佇列（`publish-app.mjs flip-score --publish --queue` / `directory-queue.mjs enqueue`）。
-- Local 測試清單：發布後於 `webapp-kit` 登記／刷新確認。
+- 公開目錄 `webApps`：待建倉並部署 Pages 成功後，以 `directory-queue.mjs enqueue` 投遞佇列（本次尚未入列，避免放入尚未存在的網址）。
+- Local 測試清單：已登記至共用 `catalog.local`（可於本機預覽與測試）。
 
 ## 已知限制與下一步
 
