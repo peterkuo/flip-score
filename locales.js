@@ -71,7 +71,7 @@ const messages = {
     "teamBLabel": "Right / Bottom team",
     "autoServeLabel": "Auto-rotate serve by sport rules",
     "soundLabel": "Crisp flip-flap sound",
-    "wakeLockLabel": "Keep screen awake (Wake Lock)",
+    "wakeLockLabel": "Keep screen awake during match",
     "wakeLockOn": "Screen Wake Lock is active while this page is visible.",
     "wakeLockOff": "Screen Wake Lock is off.",
     "wakeLockPending": "Wake Lock will activate when this page is active.",
@@ -100,7 +100,10 @@ const messages = {
     "soundOnToast": "Sound on",
     "soundOffToast": "Sound off",
     "copiedScoreToast": "Score copied",
-    "copiedLinkToast": "Setup link copied"
+    "copiedLinkToast": "Setup link copied",
+    "swapNextSetBtn": "Swap & Next Set",
+    "swapNextSetToast": "Sides swapped · Next set",
+    "setLockedToast": "Set finished — start next set or undo"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -172,7 +175,7 @@ const messages = {
     "teamBLabel": "右／下隊名稱",
     "autoServeLabel": "依球類規則自動換發球權",
     "soundLabel": "清脆翻牌音效",
-    "wakeLockLabel": "比賽中防止螢幕休眠（Wake Lock）",
+    "wakeLockLabel": "比賽中螢幕恆亮（防止休眠）",
     "wakeLockOn": "防休眠已啟用，停留在此畫面時螢幕保持常亮。",
     "wakeLockOff": "已關閉防休眠。",
     "wakeLockPending": "返回此畫面後將自動嘗試啟用防休眠。",
@@ -201,7 +204,10 @@ const messages = {
     "soundOnToast": "已開啟音效",
     "soundOffToast": "已靜音",
     "copiedScoreToast": "已複製目前戰況",
-    "copiedLinkToast": "已複製設定網址"
+    "copiedLinkToast": "已複製設定網址",
+    "swapNextSetBtn": "換邊開新局",
+    "swapNextSetToast": "已換邊並進入下一局",
+    "setLockedToast": "本局已分勝負，請開新局或復原"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -273,7 +279,7 @@ const messages = {
     "teamBLabel": "右／下队名称",
     "autoServeLabel": "按规则自动轮换发球权",
     "soundLabel": "清脆翻牌音效",
-    "wakeLockLabel": "比赛期间保持屏幕常亮（Wake Lock）",
+    "wakeLockLabel": "比赛中保持屏幕常亮（防休眠）",
     "wakeLockOn": "防休眠已启用，停留在此页面时保持常亮。",
     "wakeLockOff": "已关闭防休眠。",
     "wakeLockPending": "回到此页面后将自动尝试启用防休眠。",
@@ -302,7 +308,10 @@ const messages = {
     "soundOnToast": "已开启音效",
     "soundOffToast": "已静音",
     "copiedScoreToast": "已复制当前赛况",
-    "copiedLinkToast": "已复制设置链接"
+    "copiedLinkToast": "已复制设置链接",
+    "swapNextSetBtn": "换边开新局",
+    "swapNextSetToast": "已换边并进入下一局",
+    "setLockedToast": "本局已分胜负，请开新局或撤销"
   },
   "ja": {
     "name": "日本語",
@@ -374,7 +383,7 @@ const messages = {
     "teamBLabel": "右／下のチーム名",
     "autoServeLabel": "競技ルールでサーブ権を自動交代",
     "soundLabel": "フリップめくり音",
-    "wakeLockLabel": "画面スリープ防止（Wake Lock）",
+    "wakeLockLabel": "試合中は画面をスリープさせない",
     "wakeLockOn": "スリープ防止が有効です。",
     "wakeLockOff": "スリープ防止はオフです。",
     "wakeLockPending": "画面に戻ると自動で有効化を試みます。",
@@ -403,7 +412,10 @@ const messages = {
     "soundOnToast": "サウンド ON",
     "soundOffToast": "ミュート",
     "copiedScoreToast": "スコアをコピーしました",
-    "copiedLinkToast": "設定リンクをコピーしました"
+    "copiedLinkToast": "設定リンクをコピーしました",
+    "swapNextSetBtn": "コート交代して次セット",
+    "swapNextSetToast": "コート交代・次のセットへ",
+    "setLockedToast": "セット終了 — 次セットまたは元に戻す"
   },
   "ko": {
     "name": "한국어",
@@ -475,7 +487,7 @@ const messages = {
     "teamBLabel": "오른쪽/아래 팀명",
     "autoServeLabel": "종목 규칙에 따라 서브 자동 교대",
     "soundLabel": "플립 넘김 효과음",
-    "wakeLockLabel": "화면 꺼짐 방지 (Wake Lock)",
+    "wakeLockLabel": "경기 중 화면 켜짐 유지",
     "wakeLockOn": "화면 꺼짐 방지가 켜져 있습니다.",
     "wakeLockOff": "화면 꺼짐 방지가 꺼져 있습니다.",
     "wakeLockPending": "화면을 활성화하면 다시 시도합니다.",
@@ -504,7 +516,10 @@ const messages = {
     "soundOnToast": "효과음 켜짐",
     "soundOffToast": "음소거",
     "copiedScoreToast": "점수가 복사되었습니다",
-    "copiedLinkToast": "설정 링크가 복사되었습니다"
+    "copiedLinkToast": "설정 링크가 복사되었습니다",
+    "swapNextSetBtn": "코트 교대 후 다음 세트",
+    "swapNextSetToast": "코트 교대 · 다음 세트 시작",
+    "setLockedToast": "세트 종료 — 다음 세트 또는 실행 취소"
   },
   "es": {
     "name": "Español",
@@ -576,7 +591,7 @@ const messages = {
     "teamBLabel": "Equipo der./inf.",
     "autoServeLabel": "Rotar saque automáticamente según reglas",
     "soundLabel": "Sonido de solapa",
-    "wakeLockLabel": "Mantener pantalla encendida",
+    "wakeLockLabel": "Mantener pantalla encendida en el partido",
     "wakeLockOn": "Pantalla activa habilitada.",
     "wakeLockOff": "Pantalla activa desactivada.",
     "wakeLockPending": "Se activará al volver a esta pestaña.",
@@ -605,7 +620,10 @@ const messages = {
     "soundOnToast": "Sonido activado",
     "soundOffToast": "Silenciado",
     "copiedScoreToast": "Resultado copiado",
-    "copiedLinkToast": "Enlace copiado"
+    "copiedLinkToast": "Enlace copiado",
+    "swapNextSetBtn": "Cambiar y siguiente set",
+    "swapNextSetToast": "Lados cambiados · Siguiente set",
+    "setLockedToast": "Set terminado: inicia el siguiente o deshaz"
   },
   "pt": {
     "name": "Português",
@@ -677,7 +695,7 @@ const messages = {
     "teamBLabel": "Time dir./inf.",
     "autoServeLabel": "Alternar saque automaticamente",
     "soundLabel": "Som de placa virando",
-    "wakeLockLabel": "Manter tela ligada",
+    "wakeLockLabel": "Manter tela acesa durante a partida",
     "wakeLockOn": "Tela sempre ligada ativa.",
     "wakeLockOff": "Tela sempre ligada desativada.",
     "wakeLockPending": "Será reativada ao voltar para esta tela.",
@@ -706,7 +724,10 @@ const messages = {
     "soundOnToast": "Som ligado",
     "soundOffToast": "Som desligado",
     "copiedScoreToast": "Resultado copiado",
-    "copiedLinkToast": "Link copiado"
+    "copiedLinkToast": "Link copiado",
+    "swapNextSetBtn": "Trocar e próximo set",
+    "swapNextSetToast": "Lados trocados · Próximo set",
+    "setLockedToast": "Set encerrado — inicie o próximo ou desfaça"
   },
   "fr": {
     "name": "Français",
@@ -778,7 +799,7 @@ const messages = {
     "teamBLabel": "Équipe droite/bas",
     "autoServeLabel": "Alterner le service automatiquement",
     "soundLabel": "Son de volet mécanique",
-    "wakeLockLabel": "Empêcher la mise en veille",
+    "wakeLockLabel": "Garder l’écran allumé pendant le match",
     "wakeLockOn": "Écran maintenu allumé.",
     "wakeLockOff": "Maintien de l’écran désactivé.",
     "wakeLockPending": "Activation au retour sur cet écran.",
@@ -807,7 +828,10 @@ const messages = {
     "soundOnToast": "Son activé",
     "soundOffToast": "Son coupé",
     "copiedScoreToast": "Score copié",
-    "copiedLinkToast": "Lien copié"
+    "copiedLinkToast": "Lien copié",
+    "swapNextSetBtn": "Changer de côté et set suivant",
+    "swapNextSetToast": "Côtés échangés · Set suivant",
+    "setLockedToast": "Set terminé — passez au suivant ou annulez"
   },
   "de": {
     "name": "Deutsch",
@@ -879,7 +903,7 @@ const messages = {
     "teamBLabel": "Team rechts/unten",
     "autoServeLabel": "Aufschlag nach Regeln wechseln",
     "soundLabel": "Klapp-Klickgeräusch",
-    "wakeLockLabel": "Bildschirm wach halten",
+    "wakeLockLabel": "Bildschirm während des Spiels wach halten",
     "wakeLockOn": "Wake Lock ist aktiv.",
     "wakeLockOff": "Wake Lock ist aus.",
     "wakeLockPending": "Wird beim Aktivieren erneut versucht.",
@@ -908,7 +932,10 @@ const messages = {
     "soundOnToast": "Ton an",
     "soundOffToast": "Ton aus",
     "copiedScoreToast": "Stand kopiert",
-    "copiedLinkToast": "Link kopiert"
+    "copiedLinkToast": "Link kopiert",
+    "swapNextSetBtn": "Seitenwechsel & nächster Satz",
+    "swapNextSetToast": "Seiten gewechselt · Nächster Satz",
+    "setLockedToast": "Satz beendet — nächsten Satz starten oder rückgängig"
   },
   "it": {
     "name": "Italiano",
@@ -980,7 +1007,7 @@ const messages = {
     "teamBLabel": "Squadra des./basso",
     "autoServeLabel": "Alterna servizio automaticamente",
     "soundLabel": "Suono paletta meccanica",
-    "wakeLockLabel": "Tieni schermo acceso",
+    "wakeLockLabel": "Mantieni lo schermo acceso durante la partita",
     "wakeLockOn": "Schermo attivo.",
     "wakeLockOff": "Schermo sempre acceso disattivo.",
     "wakeLockPending": "Si attiverà al ritorno sulla pagina.",
@@ -1009,7 +1036,10 @@ const messages = {
     "soundOnToast": "Audio attivo",
     "soundOffToast": "Audio disattivato",
     "copiedScoreToast": "Risultato copiato",
-    "copiedLinkToast": "Link copiato"
+    "copiedLinkToast": "Link copiato",
+    "swapNextSetBtn": "Cambia campo e set successivo",
+    "swapNextSetToast": "Campi scambiati · Set successivo",
+    "setLockedToast": "Set concluso — avvia il prossimo o annulla"
   },
   "ru": {
     "name": "Русский",
@@ -1081,7 +1111,7 @@ const messages = {
     "teamBLabel": "Команда справа/снизу",
     "autoServeLabel": "Автосмена подачи по правилам",
     "soundLabel": "Звук перекидки",
-    "wakeLockLabel": "Не гасить экран (Wake Lock)",
+    "wakeLockLabel": "Не выключать экран во время матча",
     "wakeLockOn": "Экран удерживается включённым.",
     "wakeLockOff": "Удержание экрана выключено.",
     "wakeLockPending": "Активируется при возврате на страницу.",
@@ -1110,7 +1140,10 @@ const messages = {
     "soundOnToast": "Звук включён",
     "soundOffToast": "Звук выключен",
     "copiedScoreToast": "Счёт скопирован",
-    "copiedLinkToast": "Ссылка скопирована"
+    "copiedLinkToast": "Ссылка скопирована",
+    "swapNextSetBtn": "Смена сторон и след. сет",
+    "swapNextSetToast": "Стороны сменены · Следующий сет",
+    "setLockedToast": "Сет завершён — начните следующий или отмените"
   },
   "tr": {
     "name": "Türkçe",
@@ -1182,7 +1215,7 @@ const messages = {
     "teamBLabel": "Sağ/Alt takım",
     "autoServeLabel": "Kurallara göre otomatik servis değişimi",
     "soundLabel": "Yaprak çevirme sesi",
-    "wakeLockLabel": "Ekranı açık tut",
+    "wakeLockLabel": "Maç boyunca ekranı açık tut",
     "wakeLockOn": "Ekran açık tutma etkin.",
     "wakeLockOff": "Ekran açık tutma kapalı.",
     "wakeLockPending": "Sayfa etkinleşince tekrar denenecek.",
@@ -1211,7 +1244,10 @@ const messages = {
     "soundOnToast": "Ses açık",
     "soundOffToast": "Ses kapalı",
     "copiedScoreToast": "Sonuç kopyalandı",
-    "copiedLinkToast": "Bağlantı kopyalandı"
+    "copiedLinkToast": "Bağlantı kopyalandı",
+    "swapNextSetBtn": "Saha Değiştir ve Sonraki Set",
+    "swapNextSetToast": "Sahalar değişti · Sonraki set",
+    "setLockedToast": "Set bitti — sonraki sete geçin veya geri alın"
   },
   "ar": {
     "name": "العربية",
@@ -1283,7 +1319,7 @@ const messages = {
     "teamBLabel": "الفريق الثاني",
     "autoServeLabel": "تبديل الإرسال تلقائياً حسب القواعد",
     "soundLabel": "صوت التقليب الميكانيكي",
-    "wakeLockLabel": "إبقاء الشاشة مضاءة",
+    "wakeLockLabel": "إبقاء الشاشة مضاءة أثناء المباراة",
     "wakeLockOn": "ميزة إبقاء الشاشة نشطة.",
     "wakeLockOff": "الميزة متوقفة.",
     "wakeLockPending": "سيتم التفعيل عند العودة للصفحة.",
@@ -1312,7 +1348,10 @@ const messages = {
     "soundOnToast": "تم تشغيل الصوت",
     "soundOffToast": "تم كتم الصوت",
     "copiedScoreToast": "تم نسخ النتيجة",
-    "copiedLinkToast": "تم نسخ الرابط"
+    "copiedLinkToast": "تم نسخ الرابط",
+    "swapNextSetBtn": "تبديل الجهة والشوط التالي",
+    "swapNextSetToast": "تم تبديل الجهة · الشوط التالي",
+    "setLockedToast": "انتهى الشوط — ابدأ التالي أو تراجع"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1384,7 +1423,7 @@ const messages = {
     "teamBLabel": "दाएँ/नीचे टीम",
     "autoServeLabel": "नियमों के अनुसार सर्व बदलें",
     "soundLabel": "फ्लिप आवाज़",
-    "wakeLockLabel": "स्क्रीन चालू रखें",
+    "wakeLockLabel": "मैच के दौरान स्क्रीन चालू रखें",
     "wakeLockOn": "स्क्रीन लॉक रोक सक्रिय है।",
     "wakeLockOff": "स्क्रीन लॉक रोक बंद है।",
     "wakeLockPending": "वापस आने पर फिर प्रयास होगा।",
@@ -1413,7 +1452,10 @@ const messages = {
     "soundOnToast": "ध्वनि चालू",
     "soundOffToast": "ध्वनि बंद",
     "copiedScoreToast": "स्कोर कॉपी हुआ",
-    "copiedLinkToast": "लिंक कॉपी हुआ"
+    "copiedLinkToast": "लिंक कॉपी हुआ",
+    "swapNextSetBtn": "साइड बदलें और अगला सेट",
+    "swapNextSetToast": "साइड बदली गई · अगला सेट",
+    "setLockedToast": "सेट समाप्त — अगला सेट शुरू करें या पूर्ववत करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1485,7 +1527,7 @@ const messages = {
     "teamBLabel": "ডান/নিচের দল",
     "autoServeLabel": "নিয়ম অনুযায়ী সার্ভ বদল",
     "soundLabel": "ফ্লিপ শব্দ",
-    "wakeLockLabel": "স্ক্রিন চালু রাখুন",
+    "wakeLockLabel": "ম্যাচ চলাকালীন স্ক্রিন চালু রাখুন",
     "wakeLockOn": "স্ক্রিন চালু রাখা সক্রিয়।",
     "wakeLockOff": "বন্ধ আছে।",
     "wakeLockPending": "ফিরে এলে আবার চেষ্টা হবে।",
@@ -1514,7 +1556,10 @@ const messages = {
     "soundOnToast": "শব্দ চালু",
     "soundOffToast": "শব্দ বন্ধ",
     "copiedScoreToast": "স্কোর কপি হয়েছে",
-    "copiedLinkToast": "লিঙ্ক কপি হয়েছে"
+    "copiedLinkToast": "লিঙ্ক কপি হয়েছে",
+    "swapNextSetBtn": "পাশ বদল ও পরের সেট",
+    "swapNextSetToast": "পাশ বদলানো হয়েছে · পরের সেট",
+    "setLockedToast": "সেট শেষ — পরের সেট শুরু করুন বা পূর্বাবস্থায় ফিরুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1586,7 +1631,7 @@ const messages = {
     "teamBLabel": "Tim kanan/bawah",
     "autoServeLabel": "Putar servis otomatis sesuai aturan",
     "soundLabel": "Suara flip tajam",
-    "wakeLockLabel": "Layar tetap menyala",
+    "wakeLockLabel": "Biarkan layar tetap menyala saat bertanding",
     "wakeLockOn": "Wake Lock aktif.",
     "wakeLockOff": "Wake Lock mati.",
     "wakeLockPending": "Akan dicoba kembali saat aktif.",
@@ -1615,7 +1660,10 @@ const messages = {
     "soundOnToast": "Suara aktif",
     "soundOffToast": "Suara mati",
     "copiedScoreToast": "Skor disalin",
-    "copiedLinkToast": "Tautan disalin"
+    "copiedLinkToast": "Tautan disalin",
+    "swapNextSetBtn": "Tukar Sisi & Set Berikutnya",
+    "swapNextSetToast": "Sisi ditukar · Set berikutnya",
+    "setLockedToast": "Set selesai — mulai set berikutnya atau batalkan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1687,7 +1735,7 @@ const messages = {
     "teamBLabel": "Đội phải/dưới",
     "autoServeLabel": "Tự đổi giao bóng theo luật",
     "soundLabel": "Âm lật bảng giòn",
-    "wakeLockLabel": "Giữ màn hình sáng",
+    "wakeLockLabel": "Giữ màn hình luôn sáng khi thi đấu",
     "wakeLockOn": "Giữ sáng màn hình đang bật.",
     "wakeLockOff": "Giữ sáng màn hình đã tắt.",
     "wakeLockPending": "Sẽ kích hoạt khi quay lại trang.",
@@ -1716,7 +1764,10 @@ const messages = {
     "soundOnToast": "Đã bật âm",
     "soundOffToast": "Đã tắt âm",
     "copiedScoreToast": "Đã sao chép kết quả",
-    "copiedLinkToast": "Đã sao chép liên kết"
+    "copiedLinkToast": "Đã sao chép liên kết",
+    "swapNextSetBtn": "Đổi sân & sang séc mới",
+    "swapNextSetToast": "Đã đổi sân · Séc tiếp theo",
+    "setLockedToast": "Đã kết thúc séc — mở séc mới hoặc hoàn tác"
   },
   "th": {
     "name": "ไทย",
@@ -1788,7 +1839,7 @@ const messages = {
     "teamBLabel": "ทีมขวา/ล่าง",
     "autoServeLabel": "สลับสิทธิ์เสิร์ฟอัตโนมัติตามกติกา",
     "soundLabel": "เสียงพลิกป้าย",
-    "wakeLockLabel": "เปิดหน้าจอค้างไว้",
+    "wakeLockLabel": "เปิดหน้าจอค้างไว้ระหว่างแข่งขัน",
     "wakeLockOn": "เปิดใช้การกันหน้าจอดับแล้ว",
     "wakeLockOff": "ปิดการกันหน้าจอดับแล้ว",
     "wakeLockPending": "จะลองเปิดอีกครั้งเมื่อกลับมาหน้านี้",
@@ -1817,7 +1868,10 @@ const messages = {
     "soundOnToast": "เปิดเสียงแล้ว",
     "soundOffToast": "ปิดเสียงแล้ว",
     "copiedScoreToast": "คัดลอกคะแนนแล้ว",
-    "copiedLinkToast": "คัดลอกลิงก์แล้ว"
+    "copiedLinkToast": "คัดลอกลิงก์แล้ว",
+    "swapNextSetBtn": "สลับฝั่งและเซตถัดไป",
+    "swapNextSetToast": "สลับฝั่งแล้ว · เซตถัดไป",
+    "setLockedToast": "จบเซตแล้ว — เริ่มเซตถัดไปหรือย้อนกลับ"
   }
 };
 

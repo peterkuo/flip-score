@@ -30,7 +30,8 @@ function defaultState() {
       { id: 1, name: '', colorSlot: 1, score: 0, sets: 0 }
     ],
     serve: 0, // visual side index: 0 = left/top, 1 = right/bottom
-    lastServeStart: 0
+    lastServeStart: 0,
+    setHistory: [] // [[leftScore, rightScore], ...] aligned with visual sides[0], sides[1]
   };
 }
 
@@ -68,7 +69,13 @@ function normalizeState(raw) {
       sets: clampInt(s?.sets, 0, MAX_SETS, 0)
     })),
     serve: raw.serve === 1 ? 1 : 0,
-    lastServeStart: raw.lastServeStart === 1 ? 1 : 0
+    lastServeStart: raw.lastServeStart === 1 ? 1 : 0,
+    setHistory: Array.isArray(raw.setHistory)
+      ? raw.setHistory
+          .filter(pair => Array.isArray(pair) && pair.length === 2)
+          .slice(0, MAX_SETS * 2)
+          .map(pair => [clampInt(pair[0], 0, MAX_SCORE, 0), clampInt(pair[1], 0, MAX_SCORE, 0)])
+      : []
   };
 }
 
@@ -98,7 +105,8 @@ function cloneSnapshot() {
     autoServe: state.autoServe,
     sides: state.sides.map(s => ({ ...s })),
     serve: state.serve,
-    lastServeStart: state.lastServeStart
+    lastServeStart: state.lastServeStart,
+    setHistory: state.setHistory.map(pair => [pair[0], pair[1]])
   };
 }
 
@@ -166,6 +174,7 @@ function isMatchClean() {
     state.sides[1].score === 0 &&
     state.sides[0].sets === 0 &&
     state.sides[1].sets === 0 &&
+    state.setHistory.length === 0 &&
     undoStack.length === 0;
 }
 
@@ -224,11 +233,11 @@ function evaluateSetStatus() {
   if (matchWinner !== -1) {
     return { kind: 'matchWin', side: matchWinner };
   }
-  if (target <= 0 || state.sport === 'basketball') {
+  if (target <= 0) {
     return { kind: 'none', side: -1 };
   }
   const winBy = rule.winBy;
-  const cap = rule.cap;
+  const cap = (state.sport === 'badminton' && target === rule.target) ? rule.cap : 0;
   const wonByScore = s => {
     const mine = s === 0 ? a : b;
     const opp = s === 0 ? b : a;
@@ -256,13 +265,29 @@ function evaluateSetStatus() {
   return { kind: 'none', side: -1 };
 }
 
+function triggerHaptic() {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
+  } catch {
+    // Ignore devices without vibration support.
+  }
+}
+
 function showToast(text) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = text;
   el.hidden = false;
+  if (typeof el.showPopover === 'function') {
+    try { el.showPopover(); } catch {}
+  }
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
+    if (typeof el.hidePopover === 'function') {
+      try { el.hidePopover(); } catch {}
+    }
     el.hidden = true;
   }, 1800);
 }
@@ -458,10 +483,28 @@ function render(animate = false, flipDirs = null) {
     }
   }
 
-  const nextSetBtn = document.getElementById('nextSetBtn');
+  const boardEl = document.querySelector('.board');
+  if (boardEl) {
+    const started = state.sides[0].score > 0 || state.sides[1].score > 0 ||
+      state.sides[0].sets > 0 || state.sides[1].sets > 0 || state.setHistory.length > 0;
+    boardEl.dataset.started = started ? 'true' : 'false';
+  }
+
+  const historyEl = document.getElementById('setHistory');
+  if (historyEl) {
+    if (state.setHistory.length > 0) {
+      historyEl.hidden = false;
+      historyEl.textContent = state.setHistory.map(pair => `${pair[0]}-${pair[1]}`).join(' · ');
+    } else {
+      historyEl.hidden = true;
+      historyEl.textContent = '';
+    }
+  }
+
+  const nextSetActions = document.getElementById('nextSetActions');
   const shareWinBtn = document.getElementById('shareWinBtn');
-  if (nextSetBtn) {
-    nextSetBtn.hidden = evalStatus.kind !== 'setWin';
+  if (nextSetActions) {
+    nextSetActions.hidden = evalStatus.kind !== 'setWin';
   }
   if (shareWinBtn) {
     shareWinBtn.hidden = evalStatus.kind !== 'matchWin';
@@ -477,16 +520,12 @@ function render(animate = false, flipDirs = null) {
   const autoServeChk = document.getElementById('autoServeToggle');
   const wakeChk = document.getElementById('wakeLockToggle');
   const themeSel = document.getElementById('themeSelect');
-  const teamAIn = document.getElementById('teamAInput');
-  const teamBIn = document.getElementById('teamBInput');
   if (sportSel) sportSel.value = state.sport;
   if (targetIn && document.activeElement !== targetIn) targetIn.value = String(state.target);
   if (boSel) boSel.value = String(state.bestOf);
   if (autoServeChk) autoServeChk.checked = state.autoServe;
   if (wakeChk) wakeChk.checked = state.wakeLock;
   if (themeSel) themeSel.value = state.theme;
-  if (teamAIn && document.activeElement !== teamAIn) teamAIn.value = state.sides[0].name;
-  if (teamBIn && document.activeElement !== teamBIn) teamBIn.value = state.sides[1].name;
 
   updateWakeLockStatus();
 
@@ -495,6 +534,13 @@ function render(animate = false, flipDirs = null) {
 }
 
 function addScore(sideIdx, delta) {
+  if (delta > 0) {
+    const currentStatus = evaluateSetStatus();
+    if (currentStatus.kind === 'setWin' || currentStatus.kind === 'matchWin') {
+      showToast(t('setLockedToast'));
+      return;
+    }
+  }
   const prev = state.sides[sideIdx].score;
   const next = clampInt(prev + delta, 0, MAX_SCORE, prev);
   if (next === prev) return;
@@ -526,6 +572,7 @@ function addScore(sideIdx, delta) {
   const flipDirs = [null, null];
   flipDirs[sideIdx] = delta >= 0 ? 1 : -1;
   render(true, flipDirs);
+  triggerHaptic();
 
   if (typeof FlipSound !== 'undefined') {
     if (status.kind === 'setWin' || status.kind === 'matchWin') {
@@ -540,20 +587,32 @@ function toggleServe(sideIdx) {
   if (state.serve === sideIdx) return;
   pushUndo();
   state.serve = sideIdx;
-  if (state.sides[0].score === 0 && state.sides[1].score === 0) {
+  const a = state.sides[0].score;
+  const b = state.sides[1].score;
+  if (a === 0 && b === 0) {
     state.lastServeStart = sideIdx;
+  } else if (SPORTS[state.sport].serveMode === 'tt') {
+    // Keep manual serve correction intact on subsequent table-tennis points.
+    const total = a + b;
+    const target = effectiveTarget() || 11;
+    const inDeuce = a >= target - 1 && b >= target - 1;
+    const parity = inDeuce ? (total % 2) : (Math.floor(total / 2) % 2);
+    state.lastServeStart = parity === 0 ? sideIdx : 1 - sideIdx;
   }
   saveState();
   render(false);
   if (typeof FlipSound !== 'undefined') FlipSound.playFlip(1);
 }
 
-function incrementSet(sideIdx) {
+function adjustSet(sideIdx, delta = 1) {
+  const cur = state.sides[sideIdx].sets;
+  const next = delta < 0 ? Math.max(0, cur - 1) : (cur + 1) % (MAX_SETS + 1);
+  if (next === cur) return;
   pushUndo();
-  state.sides[sideIdx].sets = (state.sides[sideIdx].sets + 1) % (MAX_SETS + 1);
+  state.sides[sideIdx].sets = next;
   saveState();
   render(false);
-  if (typeof FlipSound !== 'undefined') FlipSound.playFlip(1);
+  if (typeof FlipSound !== 'undefined') FlipSound.playFlip(delta < 0 ? -1 : 1);
 }
 
 function swapSides() {
@@ -563,15 +622,22 @@ function swapSides() {
   state.sides[1] = temp;
   state.serve = 1 - state.serve;
   state.lastServeStart = 1 - state.lastServeStart;
+  state.setHistory = state.setHistory.map(pair => [pair[1], pair[0]]);
   saveState();
   render(true, [1, 1]);
+  triggerHaptic();
   if (typeof FlipSound !== 'undefined') FlipSound.playSwap();
   showToast(t('swappedToast'));
 }
 
-function nextSet() {
+function nextSet(swapAfter = false) {
   const status = evaluateSetStatus();
   pushUndo();
+  const a = state.sides[0].score;
+  const b = state.sides[1].score;
+  if (a > 0 || b > 0) {
+    state.setHistory.push([a, b]);
+  }
   if (status.kind === 'setWin' && (status.side === 0 || status.side === 1)) {
     state.sides[status.side].sets = clampInt(state.sides[status.side].sets + 1, 0, MAX_SETS, state.sides[status.side].sets);
   }
@@ -579,18 +645,32 @@ function nextSet() {
   state.sides[1].score = 0;
   state.lastServeStart = 1 - state.lastServeStart;
   state.serve = state.lastServeStart;
+  if (swapAfter) {
+    const temp = state.sides[0];
+    state.sides[0] = state.sides[1];
+    state.sides[1] = temp;
+    state.serve = 1 - state.serve;
+    state.lastServeStart = 1 - state.lastServeStart;
+    state.setHistory = state.setHistory.map(pair => [pair[1], pair[0]]);
+  }
   saveState();
   render(true, [-1, -1]);
+  triggerHaptic();
   if (typeof FlipSound !== 'undefined') FlipSound.playSwap();
-  showToast(t('nextSetToast'));
+  showToast(swapAfter ? t('swapNextSetToast') : t('nextSetToast'));
 }
 
 function clearCurrentSet() {
-  if (state.sides[0].score === 0 && state.sides[1].score === 0) return;
+  const helpDialog = document.getElementById('helpDialog');
+  if (state.sides[0].score === 0 && state.sides[1].score === 0) {
+    if (helpDialog?.open) helpDialog.close();
+    return;
+  }
   pushUndo();
   state.sides[0].score = 0;
   state.sides[1].score = 0;
   saveState();
+  if (helpDialog?.open) helpDialog.close();
   render(true, [-1, -1]);
   if (typeof FlipSound !== 'undefined') FlipSound.playFlip(-1);
   showToast(t('clearedSetToast'));
@@ -618,7 +698,10 @@ function newMatch() {
   state.sides[1].sets = 0;
   state.serve = 0;
   state.lastServeStart = 0;
+  state.setHistory = [];
   saveState();
+  const helpDialog = document.getElementById('helpDialog');
+  if (helpDialog?.open) helpDialog.close();
   render(true, [-1, -1]);
   if (typeof FlipSound !== 'undefined') FlipSound.playSwap();
   showToast(t('newMatchToast'));
@@ -638,6 +721,7 @@ function undoLast() {
   state.sides = snap.sides;
   state.serve = snap.serve;
   state.lastServeStart = snap.lastServeStart;
+  state.setHistory = Array.isArray(snap.setHistory) ? snap.setHistory : [];
   saveState();
   render(true, flipDirs);
   if (typeof FlipSound !== 'undefined') FlipSound.playFlip(-1);
@@ -648,7 +732,15 @@ function buildShareText() {
   const nameA = formatTeamName(0);
   const nameB = formatTeamName(1);
   const sets = `${state.sides[0].sets}-${state.sides[1].sets}`;
-  return `${sportDisplayName(state.sport)}: ${nameA} ${state.sides[0].score} : ${state.sides[1].score} ${nameB} (${t('setsLabel')} ${sets})`;
+  const sport = sportDisplayName(state.sport);
+  if (state.setHistory.length > 0) {
+    const historyStr = state.setHistory.map(pair => `${pair[0]}-${pair[1]}`).join(', ');
+    if (state.sides[0].score === 0 && state.sides[1].score === 0) {
+      return `${sport}: ${nameA} ${state.sides[0].sets} : ${state.sides[1].sets} ${nameB} (${historyStr})`;
+    }
+    return `${sport}: ${nameA} ${state.sides[0].score} : ${state.sides[1].score} ${nameB} (${t('setsLabel')} ${sets} · ${historyStr})`;
+  }
+  return `${sport}: ${nameA} ${state.sides[0].score} : ${state.sides[1].score} ${nameB} (${t('setsLabel')} ${sets})`;
 }
 
 function buildShareUrl() {
@@ -819,18 +911,22 @@ function openTeamDialog(sideIdx) {
   input.select();
 }
 
+function openHelpDialog() {
+  const helpDialog = document.getElementById('helpDialog');
+  confirmResetArmed = false;
+  if (confirmResetTimer) clearTimeout(confirmResetTimer);
+  const nmb = document.getElementById('newMatchBtn');
+  if (nmb) nmb.textContent = t('newMatchBtn');
+  const shareStatus = document.getElementById('shareStatus');
+  if (shareStatus) shareStatus.hidden = true;
+  if (helpDialog && !helpDialog.open) helpDialog.showModal();
+}
+
 function bindEvents() {
   const helpDialog = document.getElementById('helpDialog');
   const teamDialog = document.getElementById('teamDialog');
 
-  document.getElementById('help')?.addEventListener('click', () => {
-    confirmResetArmed = false;
-    const nmb = document.getElementById('newMatchBtn');
-    if (nmb) nmb.textContent = t('newMatchBtn');
-    const shareStatus = document.getElementById('shareStatus');
-    if (shareStatus) shareStatus.hidden = true;
-    if (helpDialog && !helpDialog.open) helpDialog.showModal();
-  });
+  document.getElementById('help')?.addEventListener('click', openHelpDialog);
 
   document.getElementById('soundToggleTop')?.addEventListener('click', () => {
     state.sound = !state.sound;
@@ -851,14 +947,19 @@ function bindEvents() {
   document.getElementById('plus3BtnB')?.addEventListener('click', () => addScore(1, 3));
   document.getElementById('serveBtnA')?.addEventListener('click', () => toggleServe(0));
   document.getElementById('serveBtnB')?.addEventListener('click', () => toggleServe(1));
-  document.getElementById('setBtnA')?.addEventListener('click', () => incrementSet(0));
-  document.getElementById('setBtnB')?.addEventListener('click', () => incrementSet(1));
+  const setBtnA = document.getElementById('setBtnA');
+  const setBtnB = document.getElementById('setBtnB');
+  setBtnA?.addEventListener('click', () => adjustSet(0, 1));
+  setBtnB?.addEventListener('click', () => adjustSet(1, 1));
+  setBtnA?.addEventListener('contextmenu', e => { e.preventDefault(); adjustSet(0, -1); });
+  setBtnB?.addEventListener('contextmenu', e => { e.preventDefault(); adjustSet(1, -1); });
   document.getElementById('teamNameBtnA')?.addEventListener('click', () => openTeamDialog(0));
   document.getElementById('teamNameBtnB')?.addEventListener('click', () => openTeamDialog(1));
 
   document.getElementById('swapBtn')?.addEventListener('click', swapSides);
   document.getElementById('undoBtn')?.addEventListener('click', undoLast);
-  document.getElementById('nextSetBtn')?.addEventListener('click', nextSet);
+  document.getElementById('nextSetBtn')?.addEventListener('click', () => nextSet(false));
+  document.getElementById('swapNextSetBtn')?.addEventListener('click', () => nextSet(true));
   document.getElementById('shareWinBtn')?.addEventListener('click', handleShare);
 
   // Share buttons in Help
@@ -876,6 +977,14 @@ function bindEvents() {
     state.target = rule.target;
     state.bestOf = rule.bestOf;
     state.autoServe = rule.autoServe;
+    // Reset stale scores/sets when switching to a different sport (reversible via Undo).
+    state.sides[0].score = 0;
+    state.sides[1].score = 0;
+    state.sides[0].sets = 0;
+    state.sides[1].sets = 0;
+    state.serve = 0;
+    state.lastServeStart = 0;
+    state.setHistory = [];
     saveState();
     render(false);
   });
@@ -901,18 +1010,6 @@ function bindEvents() {
     render(false);
   });
 
-  document.getElementById('teamAInput')?.addEventListener('input', e => {
-    state.sides[0].name = sanitizeName(e.target.value);
-    saveState();
-    render(false);
-  });
-
-  document.getElementById('teamBInput')?.addEventListener('input', e => {
-    state.sides[1].name = sanitizeName(e.target.value);
-    saveState();
-    render(false);
-  });
-
   document.getElementById('autoServeToggle')?.addEventListener('change', e => {
     state.autoServe = Boolean(e.target.checked);
     saveState();
@@ -930,14 +1027,6 @@ function bindEvents() {
     state.wakeLock = Boolean(e.target.checked);
     saveState();
     syncWakeLock();
-  });
-
-  document.getElementById('testSoundBtn')?.addEventListener('click', () => {
-    if (typeof FlipSound !== 'undefined') {
-      FlipSound.setEnabled(true);
-      FlipSound.playFlip(1);
-      FlipSound.setEnabled(state.sound);
-    }
   });
 
   document.getElementById('resetSetBtn')?.addEventListener('click', clearCurrentSet);
@@ -984,7 +1073,7 @@ function bindEvents() {
     const key = e.key.toLowerCase();
     if (e.key === '?' || (e.shiftKey && e.key === '/')) {
       e.preventDefault();
-      helpDialog?.showModal();
+      openHelpDialog();
     } else if (key === 'a' || key === 'q' || e.key === 'ArrowUp') {
       e.preventDefault();
       addScore(0, 1);

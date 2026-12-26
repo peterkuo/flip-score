@@ -207,26 +207,6 @@ body {
   color: var(--ink-muted);
 }
 
-#language {
-  min-height: var(--tap-min);
-  min-width: 7.4rem;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.88rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-@media (min-width: 760px) {
-  #language {
-    min-width: 112px;
-  }
-}
-
 /* Main Scoreboard Layout — Portrait first (stacked top/bottom) */
 .board {
   flex: 1 1 auto;
@@ -631,6 +611,10 @@ body {
   text-overflow: ellipsis;
 }
 
+.board[data-started="true"] .tap-hint {
+  display: none;
+}
+
 /* Center Mechanical Bridge */
 .bridge {
   display: flex;
@@ -695,6 +679,30 @@ body {
   letter-spacing: 0.08em;
   color: var(--ink-muted);
   white-space: nowrap;
+}
+
+.set-history {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  text-align: center;
+  word-break: break-word;
+}
+
+.next-set-actions {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.next-set-actions .primary-action,
+.next-set-actions .next-set-secondary {
+  flex: 1 1 120px;
 }
 
 .bridge-actions {
@@ -801,6 +809,18 @@ body {
     width: 100%;
   }
 
+  .next-set-actions {
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .next-set-actions .primary-action,
+  .next-set-actions .next-set-secondary {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
   .flap-stage,
   .flap-unit {
     min-height: 190px;
@@ -828,6 +848,11 @@ body {
     grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
     gap: 8px;
   }
+
+  .flap-stage,
+  .flap-unit {
+    min-height: 112px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -840,11 +865,12 @@ body {
   }
 }
 
-/* Toast (fixed overlay — never shifts layout) */
+/* Toast (Top Layer popover + fixed fallback — never shifts layout or gets hidden by dialog) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 12px);
+  inset: auto auto max(20px, env(safe-area-inset-bottom, 0px) + 12px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background: #1e2022;
   color: #f5f2ea;
@@ -857,6 +883,10 @@ body {
   pointer-events: none;
   max-width: calc(100vw - 32px);
   text-align: center;
+}
+
+.toast:popover-open {
+  display: block;
 }
 
 /* Dialogs */

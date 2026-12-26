@@ -330,3 +330,89 @@ test('sport rules: badminton deuce/cap, table tennis serve rotation, swap & undo
   api.addScore(1, 1); // total 22 -> even -> serve 0
   assert.equal(api.getState().serve, 0);
 });
+
+test('review fixes: custom target rules, set-end lock, manual TT serve, setHistory & swapNextSet', () => {
+  const code = read('app.js').split('installErrorHandlers();')[0];
+  const noop = () => {};
+  const sandbox = {
+    __api: null,
+    localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+    navigator: { languages: ['en'], language: 'en' },
+    location: { search: '', hash: '', pathname: '/', origin: 'https://example.org', protocol: 'https:' },
+    history: { state: null, replaceState: noop },
+    document: { getElementById: () => null, querySelector: () => null, documentElement: { lang: 'en', dir: 'ltr', dataset: {} }, hidden: false, activeElement: null },
+    messages, matchLanguage: () => null, detectLanguage,
+    RELEASE: 'v002',
+    URLSearchParams, console, setTimeout: () => 0, clearTimeout: noop
+  };
+  runInNewContext(code + `
+    __api = {
+      getState: () => state,
+      addScore, toggleServe, swapSides, undoLast, nextSet, evaluateSetStatus, buildShareText
+    };
+  `, sandbox);
+  const api = sandbox.__api;
+  const st = api.getState();
+
+  // 1. Basketball with custom target (e.g., 3x3 to 21) triggers setPoint and setWin
+  st.sport = 'basketball';
+  st.target = 21;
+  st.bestOf = 1;
+  st.sides[0].score = 20;
+  st.sides[1].score = 18;
+  assert.equal(api.evaluateSetStatus().kind, 'matchPoint');
+  api.addScore(0, 1);
+  assert.equal(api.evaluateSetStatus().kind, 'setWin');
+  // 2. Set-end lock prevents accidental +1 on losing side, while -1 still works
+  api.addScore(1, 1);
+  assert.equal(st.sides[1].score, 18);
+  api.addScore(0, -1);
+  assert.equal(st.sides[0].score, 20);
+
+  // 3. Badminton with custom target 35 is not killed at 31-30 by cap: 30
+  st.sport = 'badminton';
+  st.target = 35;
+  st.bestOf = 3;
+  st.sides[0].score = 31;
+  st.sides[1].score = 30;
+  st.sides[0].sets = 0;
+  st.sides[1].sets = 0;
+  assert.equal(api.evaluateSetStatus().kind, 'none');
+
+  // 4. Table tennis manual serve override persists on next point
+  st.sport = 'tabletennis';
+  st.target = 11;
+  st.autoServe = true;
+  st.sides[0].score = 2;
+  st.sides[1].score = 0;
+  st.serve = 1;
+  st.lastServeStart = 0;
+  api.toggleServe(0); // manually correct server to 0 at total=2
+  assert.equal(st.serve, 0);
+  api.addScore(0, 1); // total=3 (same 2-point block) -> stays 0
+  assert.equal(st.serve, 0);
+  api.addScore(1, 1); // total=4 (next block) -> switches to 1
+  assert.equal(st.serve, 1);
+
+  // 5. Swap & Next Set records setHistory, swaps sides & history, and 1-step Undo restores all
+  st.sport = 'badminton';
+  st.target = 21;
+  st.bestOf = 3;
+  st.sides[0].score = 21;
+  st.sides[1].score = 19;
+  st.sides[0].sets = 0;
+  st.sides[1].sets = 0;
+  st.setHistory = [];
+  api.nextSet(true);
+  assert.equal(st.sides[0].score, 0);
+  assert.equal(st.sides[1].score, 0);
+  assert.equal(st.sides[0].sets, 0);
+  assert.equal(st.sides[1].sets, 1);
+  assert.equal(JSON.stringify(st.setHistory), JSON.stringify([[19, 21]]));
+  assert.match(api.buildShareText(), /\(19-21\)/);
+  api.undoLast();
+  assert.equal(st.sides[0].score, 21);
+  assert.equal(st.sides[1].score, 19);
+  assert.equal(st.sides[0].sets, 0);
+  assert.equal(JSON.stringify(st.setHistory), '[]');
+});

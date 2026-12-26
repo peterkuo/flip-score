@@ -36,7 +36,7 @@
     <header class="topbar">
       <div class="title-group">
         <strong id="appTitle">Flip Score</strong>
-        <small id="version" class="version-stamp" dir="ltr">v001 · Beta <span class="author-tag">by TaiOne</span></small>
+        <small id="version" class="version-stamp" dir="ltr">v002 · Beta <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="topbar-actions">
         <button id="soundToggleTop" class="icon-btn" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
@@ -51,7 +51,6 @@
             <path d="m16 9 6 6"/>
           </svg>
         </button>
-        <select id="language" aria-label="Language"></select>
         <button id="help" class="icon-btn help-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -109,6 +108,8 @@
           </button>
         </div>
 
+        <div class="set-history" id="setHistory" aria-label="Set scores" hidden></div>
+
         <div class="bridge-actions">
           <button id="swapBtn" class="ctrl-btn" type="button">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -128,9 +129,14 @@
           </button>
         </div>
 
-        <button id="nextSetBtn" class="primary-action" type="button" hidden>
-          <span id="nextSetText" data-text="nextSetBtn">Next Set</span>
-        </button>
+        <div class="next-set-actions" id="nextSetActions" hidden>
+          <button id="swapNextSetBtn" class="primary-action" type="button">
+            <span data-text="swapNextSetBtn">Swap &amp; Next Set</span>
+          </button>
+          <button id="nextSetBtn" class="ctrl-btn next-set-secondary" type="button">
+            <span id="nextSetText" data-text="nextSetBtn">Next Set</span>
+          </button>
+        </div>
         <button id="shareWinBtn" class="primary-action share-win-btn" type="button" hidden>
           <span data-text="shareResultBtn">Share Result</span>
         </button>
@@ -174,7 +180,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <!-- Settings & Help Dialog -->
   <dialog id="helpDialog" aria-labelledby="guide">
@@ -236,13 +242,8 @@
           </label>
 
           <label class="field">
-            <span data-text="teamALabel">Team A</span>
-            <input id="teamAInput" type="text" maxlength="24" autocomplete="off">
-          </label>
-
-          <label class="field">
-            <span data-text="teamBLabel">Team B</span>
-            <input id="teamBInput" type="text" maxlength="24" autocomplete="off">
+            <span data-text="language">Language</span>
+            <select id="language" aria-label="Language"></select>
           </label>
         </div>
 
@@ -259,14 +260,13 @@
 
           <label class="toggle-row">
             <input id="wakeLockToggle" type="checkbox" checked>
-            <span data-text="wakeLockLabel">Keep screen awake (Wake Lock)</span>
+            <span data-text="wakeLockLabel">Keep screen awake during match</span>
           </label>
         </div>
 
         <p class="hint-line" id="wakeLockStatus" role="status"></p>
 
         <div class="btn-row action-row">
-          <button id="testSoundBtn" class="dlg-btn" type="button" data-text="testSoundBtn">Test Sound</button>
           <button id="resetSetBtn" class="dlg-btn" type="button" data-text="resetSetBtn">Clear Current Set</button>
           <button id="newMatchBtn" class="dlg-btn dlg-danger" type="button" data-text="newMatchBtn">New Match (0:0)</button>
         </div>

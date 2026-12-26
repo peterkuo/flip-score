@@ -19,7 +19,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 
 - `index.html` / `style.css` / `app.js` / `sound.js` / `locales.js`：核心 UI、3D Split-flap 重力翻落動畫、5 種球類規則、50 步 Undo、Web Audio 清脆翻牌音、18 語系字典。
-- `version.js`：`const RELEASE = 'v001';`；畫面顯示 `v001 · Beta by TaiOne`。
+- `version.js`：`const RELEASE = 'v002';`；畫面顯示 `v002 · Beta by TaiOne`。
 - `site.js` / `sw.js` / `download.js` / `versions.js`：雙軌快取（瀏覽器自動查版、獨立安裝版問號手動更新）、GoatCounter 單次瀏覽統計、離線單檔下載與歷史版本。
 - 資料保存：`localStorage`（`flip-score:state:v1`、`flip-score:lang`），包在 `try/catch` 並具 `schemaVersion: 1`，損毀 JSON 自動還原預設。
 
@@ -62,11 +62,16 @@ node C:\projects\webApp\webapp-kit\tools\directory-queue.mjs enqueue flip-score 
 
 ## 已測項目與結果、實機待測項目
 
-- `node --test tools/verify.mjs`：17/17 PASS（含 18 語系、離線單檔、R042、GoatCounter 隔離、孤兒控件、無無聲音訊、損毀 `localStorage` 復原、羽球/桌球規則、互換與 Undo）。
-- `node tools/stability-lint.mjs flip-score --strict`：PASS（0 error, 0 warn）。
-- `node tools/stability-smoke.mjs flip-score`：PASS（5/5 gates）。
-- 無頭瀏覽器（Edge CDP）深度互動 E2E：PASS（`zh-TW`、翻牌 `+1`/`+3`、互換場地、重整持久化、Undo、隊名就地改名、桌面 `1280×800`／手機直放 `390×844`／手機橫放 `844×390` 無溢位、`ar` RTL、`file:// offline.html`，0 `console.error`、0 `pageerror`）。
-- 實機待測：iOS Safari / Android Chrome 主畫面獨立啟動、實體喇叭翻牌音效體感、Wake Lock 實機長時間常亮表現。
+- **v002（2026-12-26）依 `docs/REVIEW.md` 修繕完成項目**：
+  - **規則與防誤觸修復**：移除 `evaluateSetStatus()` 籃球客製目標分無效限制（支援 3×3 打 21 分）；羽球改動目標分時停用寫死的 `cap: 30`；局末 `setWin`/`matchWin` 凍結 `+1` 防誤觸（保留 `−1` 修正與 Undo）；桌球手動切換發球權後同步反推 `lastServeStart` 不被覆寫；切換球類自動清殘局（可 Undo）；中橋局數小牌支援右鍵 `−1`；鍵盤 `?` 與點擊 `#help` 共用 `openHelpDialog()` 同步重置確認狀態。
+  - **Top Layer Toast 與彈窗流程**：`#toast` 改為 `popover="manual"` Top Layer 顯示；`clearCurrentSet()` 與 `newMatch()` 執行後自動關閉 `#helpDialog`，Toast 不再被遮罩蓋住。
+  - **頂欄 80/20 減法與橫屏適配**：將 `<select id="language">` 移入「？」偏好設定區，移除設定窗內重複的隊名輸入欄與獨立試音鍵，去工程師腔更新 18 語系防休眠文案；首次計分後自動隱藏 `.tap-hint`；修復 `@media (orientation: landscape) and (max-height: 460px)` 的 `.flap-stage` / `.flap-unit` 最小高度避免撐破捲動。
+  - **逐局比分紀錄與換邊開新局**：新增 `setHistory`（含互換場地同步與 Undo 還原）、中橋逐局比分小字條、局末「換邊開新局」一鍵合流按鈕、分享戰果文案自動帶入逐局比分，以及漸進式 `navigator.vibrate(12)` 觸覺回饋。
+- **v002 自動化驗收結果**：
+  - `node --test tools/verify.mjs`：18/18 PASS（含新增之客製規則、局末鎖分、桌球手動發球、`setHistory` 與 `swapNextSet` 單步 Undo 測試）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs flip-score`：PASS（0 error, 0 warn）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs flip-score`：PASS（5/5 gates）。
+- 實機待測：iOS Safari / Android Chrome 主畫面獨立啟動、實體喇叭翻牌音效與震動體感、Wake Lock 實機長時間常亮表現。
 
 ## 公開目錄與 Local 清單狀態
 
