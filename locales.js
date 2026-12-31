@@ -103,7 +103,8 @@ const messages = {
     "copiedLinkToast": "Setup link copied",
     "swapNextSetBtn": "Swap & Next Set",
     "swapNextSetToast": "Sides swapped · Next set",
-    "setLockedToast": "Set finished — start next set or undo"
+    "setLockedToast": "Set finished — start next set or undo",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -207,7 +208,8 @@ const messages = {
     "copiedLinkToast": "已複製設定網址",
     "swapNextSetBtn": "換邊開新局",
     "swapNextSetToast": "已換邊並進入下一局",
-    "setLockedToast": "本局已分勝負，請開新局或復原"
+    "setLockedToast": "本局已分勝負，請開新局或復原",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -311,7 +313,8 @@ const messages = {
     "copiedLinkToast": "已复制设置链接",
     "swapNextSetBtn": "换边开新局",
     "swapNextSetToast": "已换边并进入下一局",
-    "setLockedToast": "本局已分胜负，请开新局或撤销"
+    "setLockedToast": "本局已分胜负，请开新局或撤销",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "name": "日本語",
@@ -415,7 +418,8 @@ const messages = {
     "copiedLinkToast": "設定リンクをコピーしました",
     "swapNextSetBtn": "コート交代して次セット",
     "swapNextSetToast": "コート交代・次のセットへ",
-    "setLockedToast": "セット終了 — 次セットまたは元に戻す"
+    "setLockedToast": "セット終了 — 次セットまたは元に戻す",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "name": "한국어",
@@ -519,7 +523,8 @@ const messages = {
     "copiedLinkToast": "설정 링크가 복사되었습니다",
     "swapNextSetBtn": "코트 교대 후 다음 세트",
     "swapNextSetToast": "코트 교대 · 다음 세트 시작",
-    "setLockedToast": "세트 종료 — 다음 세트 또는 실행 취소"
+    "setLockedToast": "세트 종료 — 다음 세트 또는 실행 취소",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "name": "Español",
@@ -623,7 +628,8 @@ const messages = {
     "copiedLinkToast": "Enlace copiado",
     "swapNextSetBtn": "Cambiar y siguiente set",
     "swapNextSetToast": "Lados cambiados · Siguiente set",
-    "setLockedToast": "Set terminado: inicia el siguiente o deshaz"
+    "setLockedToast": "Set terminado: inicia el siguiente o deshaz",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "name": "Português",
@@ -727,7 +733,8 @@ const messages = {
     "copiedLinkToast": "Link copiado",
     "swapNextSetBtn": "Trocar e próximo set",
     "swapNextSetToast": "Lados trocados · Próximo set",
-    "setLockedToast": "Set encerrado — inicie o próximo ou desfaça"
+    "setLockedToast": "Set encerrado — inicie o próximo ou desfaça",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "name": "Français",
@@ -831,7 +838,8 @@ const messages = {
     "copiedLinkToast": "Lien copié",
     "swapNextSetBtn": "Changer de côté et set suivant",
     "swapNextSetToast": "Côtés échangés · Set suivant",
-    "setLockedToast": "Set terminé — passez au suivant ou annulez"
+    "setLockedToast": "Set terminé — passez au suivant ou annulez",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "name": "Deutsch",
@@ -935,7 +943,8 @@ const messages = {
     "copiedLinkToast": "Link kopiert",
     "swapNextSetBtn": "Seitenwechsel & nächster Satz",
     "swapNextSetToast": "Seiten gewechselt · Nächster Satz",
-    "setLockedToast": "Satz beendet — nächsten Satz starten oder rückgängig"
+    "setLockedToast": "Satz beendet — nächsten Satz starten oder rückgängig",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "name": "Italiano",
@@ -1039,7 +1048,8 @@ const messages = {
     "copiedLinkToast": "Link copiato",
     "swapNextSetBtn": "Cambia campo e set successivo",
     "swapNextSetToast": "Campi scambiati · Set successivo",
-    "setLockedToast": "Set concluso — avvia il prossimo o annulla"
+    "setLockedToast": "Set concluso — avvia il prossimo o annulla",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "name": "Русский",
@@ -1143,7 +1153,8 @@ const messages = {
     "copiedLinkToast": "Ссылка скопирована",
     "swapNextSetBtn": "Смена сторон и след. сет",
     "swapNextSetToast": "Стороны сменены · Следующий сет",
-    "setLockedToast": "Сет завершён — начните следующий или отмените"
+    "setLockedToast": "Сет завершён — начните следующий или отмените",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "name": "Türkçe",
@@ -1247,7 +1258,8 @@ const messages = {
     "copiedLinkToast": "Bağlantı kopyalandı",
     "swapNextSetBtn": "Saha Değiştir ve Sonraki Set",
     "swapNextSetToast": "Sahalar değişti · Sonraki set",
-    "setLockedToast": "Set bitti — sonraki sete geçin veya geri alın"
+    "setLockedToast": "Set bitti — sonraki sete geçin veya geri alın",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "name": "العربية",
@@ -1351,7 +1363,8 @@ const messages = {
     "copiedLinkToast": "تم نسخ الرابط",
     "swapNextSetBtn": "تبديل الجهة والشوط التالي",
     "swapNextSetToast": "تم تبديل الجهة · الشوط التالي",
-    "setLockedToast": "انتهى الشوط — ابدأ التالي أو تراجع"
+    "setLockedToast": "انتهى الشوط — ابدأ التالي أو تراجع",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1455,7 +1468,8 @@ const messages = {
     "copiedLinkToast": "लिंक कॉपी हुआ",
     "swapNextSetBtn": "साइड बदलें और अगला सेट",
     "swapNextSetToast": "साइड बदली गई · अगला सेट",
-    "setLockedToast": "सेट समाप्त — अगला सेट शुरू करें या पूर्ववत करें"
+    "setLockedToast": "सेट समाप्त — अगला सेट शुरू करें या पूर्ववत करें",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "name": "বাংলা",
@@ -1559,7 +1573,8 @@ const messages = {
     "copiedLinkToast": "লিঙ্ক কপি হয়েছে",
     "swapNextSetBtn": "পাশ বদল ও পরের সেট",
     "swapNextSetToast": "পাশ বদলানো হয়েছে · পরের সেট",
-    "setLockedToast": "সেট শেষ — পরের সেট শুরু করুন বা পূর্বাবস্থায় ফিরুন"
+    "setLockedToast": "সেট শেষ — পরের সেট শুরু করুন বা পূর্বাবস্থায় ফিরুন",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1663,7 +1678,8 @@ const messages = {
     "copiedLinkToast": "Tautan disalin",
     "swapNextSetBtn": "Tukar Sisi & Set Berikutnya",
     "swapNextSetToast": "Sisi ditukar · Set berikutnya",
-    "setLockedToast": "Set selesai — mulai set berikutnya atau batalkan"
+    "setLockedToast": "Set selesai — mulai set berikutnya atau batalkan",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1767,7 +1783,8 @@ const messages = {
     "copiedLinkToast": "Đã sao chép liên kết",
     "swapNextSetBtn": "Đổi sân & sang séc mới",
     "swapNextSetToast": "Đã đổi sân · Séc tiếp theo",
-    "setLockedToast": "Đã kết thúc séc — mở séc mới hoặc hoàn tác"
+    "setLockedToast": "Đã kết thúc séc — mở séc mới hoặc hoàn tác",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "name": "ไทย",
@@ -1871,7 +1888,8 @@ const messages = {
     "copiedLinkToast": "คัดลอกลิงก์แล้ว",
     "swapNextSetBtn": "สลับฝั่งและเซตถัดไป",
     "swapNextSetToast": "สลับฝั่งแล้ว · เซตถัดไป",
-    "setLockedToast": "จบเซตแล้ว — เริ่มเซตถัดไปหรือย้อนกลับ"
+    "setLockedToast": "จบเซตแล้ว — เริ่มเซตถัดไปหรือย้อนกลับ",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 
