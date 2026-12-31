@@ -1,0 +1,4719 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eae6de">
+  <meta name="description" content="Flip Score — a tactile split-flap offline scoreboard for badminton, table tennis, volleyball, and basketball.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Flip Score">
+  <meta property="og:description" content="Tactile split-flap offline scoreboard with realistic flip animation, crisp click sound, sets, serve indicator, swap sides, undo, and wake lock.">
+  <title>Flip Score</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #eae6de;
+  --bg-subtle: #e0dbd1;
+  --surface: #f7f5f0;
+  --surface-strong: #232629;
+  --card-top: #202326;
+  --card-bottom: #181a1d;
+  --card-ink: #f5f2ea;
+  --card-seam: #0d0e10;
+  --ink: #1e2022;
+  --ink-muted: #595e63;
+  --accent: #2e5077;
+  --accent-b: #9e3f35;
+  --serve: #c98a1f;
+  --serve-glow: rgba(201, 138, 31, 0.35);
+  --line: rgba(30, 32, 34, 0.14);
+  --line-strong: rgba(30, 32, 34, 0.28);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 10px;
+  --danger: #9c2f27;
+  --shadow-board: 0 10px 26px rgba(28, 26, 22, 0.16), 0 2px 6px rgba(28, 26, 22, 0.1);
+  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-num: ui-sans-serif, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121416;
+  --bg-subtle: #181b1e;
+  --surface: #1d2024;
+  --surface-strong: #0d0f11;
+  --card-top: #22262b;
+  --card-bottom: #181b1f;
+  --card-ink: #f2efe7;
+  --card-seam: #090a0b;
+  --ink: #ece9e1;
+  --ink-muted: #a1a6ab;
+  --accent: #5282b8;
+  --accent-b: #d16256;
+  --serve: #e3a734;
+  --serve-glow: rgba(227, 167, 52, 0.42);
+  --line: rgba(242, 239, 231, 0.14);
+  --line-strong: rgba(242, 239, 231, 0.28);
+  --danger: #df6458;
+  --shadow-board: 0 14px 32px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.error-banner {
+  background: var(--danger);
+  color: #fff;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.error-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.error-banner button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shell {
+  flex: 1 1 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  gap: 10px;
+  max-width: 1480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--tap-min);
+  flex: 0 0 auto;
+}
+
+.title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.title-group strong {
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.version-stamp {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.version-stamp .author-tag {
+  opacity: 0.85;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-subtle);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.help-btn {
+  font-size: 1.05rem;
+}
+
+#soundToggleTop[aria-pressed="true"] .icon-sound-off,
+#soundToggleTop[aria-pressed="false"] .icon-sound-on {
+  display: none;
+}
+
+#soundToggleTop[aria-pressed="false"] {
+  color: var(--ink-muted);
+}
+
+/* Main Scoreboard Layout — Portrait first (stacked top/bottom) */
+.board {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.team-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  box-shadow: 0 2px 10px rgba(24, 22, 18, 0.04);
+}
+
+.team-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.serve-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.serve-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.8px solid currentColor;
+  flex: 0 0 auto;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.serve-btn[aria-pressed="true"] {
+  border-color: var(--serve);
+  background: var(--serve-glow);
+  color: var(--ink);
+}
+
+.serve-btn[aria-pressed="true"] .serve-dot {
+  background: var(--serve);
+  border-color: var(--serve);
+  box-shadow: 0 0 0 3px var(--serve-glow);
+}
+
+.team-name-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.team-name-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--line);
+}
+
+.team-stripe {
+  width: 5px;
+  height: 22px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  background: var(--accent);
+}
+
+.team-stripe.is-b {
+  background: var(--accent-b);
+}
+
+.team-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-pill {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--accent);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.status-pill.is-b {
+  background: var(--accent-b);
+}
+
+.status-pill.is-win {
+  background: var(--serve);
+  color: #161410;
+}
+
+/* Split-Flap Plate Stage */
+.flap-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 150px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.flap-stage:active .flap-unit {
+  transform: scale(0.992);
+}
+
+.flap-unit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  border-radius: 16px;
+  background: var(--card-seam);
+  box-shadow: var(--shadow-board), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  perspective: 1100px;
+  overflow: hidden;
+  transition: transform 80ms ease;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
+  color: var(--card-ink);
+  container-type: size;
+}
+
+/* Subtle horizontal mounting hinges on left & right */
+.hinge-pin {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #5d6268 0%, #2f3338 55%, #4a4e54 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.hinge-left {
+  left: -2px;
+}
+
+.hinge-right {
+  right: -2px;
+}
+
+.flap-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flap-top {
+  top: 0;
+  background: linear-gradient(180deg, #272b2f 0%, var(--card-top) 100%);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  transform-origin: center bottom;
+}
+
+.flap-bottom {
+  bottom: 0;
+  background: linear-gradient(180deg, var(--card-bottom) 0%, #141619 100%);
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  transform-origin: center top;
+}
+
+:root[data-theme="dark"] .flap-top {
+  background: linear-gradient(180deg, #2c3138 0%, var(--card-top) 100%);
+}
+
+:root[data-theme="dark"] .flap-bottom {
+  background: linear-gradient(180deg, var(--card-bottom) 0%, #121518 100%);
+}
+
+.flap-glyph {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-size: clamp(4.2rem, min(56cqw, 78cqh), 18rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.flap-unit[data-digits="3"] .flap-glyph {
+  font-size: clamp(3.4rem, min(40cqw, 72cqh), 14rem);
+}
+
+.flap-top .flap-glyph {
+  top: 0;
+}
+
+.flap-bottom .flap-glyph {
+  top: -100%;
+}
+
+/* Seam / mechanical slot between upper and lower halves */
+.flap-seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
+  background: var(--card-seam);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Animated leaves (hidden when idle) */
+.flap-leaf-top,
+.flap-leaf-bottom {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.flap-unit.is-flip-fwd .flap-leaf-top {
+  opacity: 1;
+  animation: flapDownTop 170ms cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+
+.flap-unit.is-flip-fwd .flap-leaf-bottom {
+  opacity: 1;
+  transform: rotateX(90deg);
+  animation: flapDownBottom 190ms 155ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.flap-unit.is-flip-back .flap-leaf-top {
+  opacity: 1;
+  transform: rotateX(-90deg);
+  animation: flapUpTop 160ms 130ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.flap-unit.is-flip-back .flap-leaf-bottom {
+  opacity: 1;
+  animation: flapUpBottom 145ms cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+
+@keyframes flapDownTop {
+  0% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+  100% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.55);
+  }
+}
+
+@keyframes flapDownBottom {
+  0% {
+    transform: rotateX(90deg);
+    filter: brightness(0.62);
+  }
+  82% {
+    transform: rotateX(-5deg);
+    filter: brightness(1);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes flapUpBottom {
+  0% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+  100% {
+    transform: rotateX(90deg);
+    filter: brightness(0.6);
+  }
+}
+
+@keyframes flapUpTop {
+  0% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.6);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+/* Panel footer (-1, optional +2/+3 for basketball) */
+.team-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.sub-btn,
+.pts-btn {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.sub-btn:hover,
+.pts-btn:hover {
+  border-color: var(--line-strong);
+}
+
+.sub-btn:active,
+.pts-btn:active {
+  transform: scale(0.95);
+}
+
+.bball-pts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tap-hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board[data-started="true"] .tap-hint {
+  display: none;
+}
+
+/* Center Mechanical Bridge */
+.bridge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.sport-tag {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sets-rack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-flap {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 100%);
+  color: var(--card-ink);
+  font-family: var(--font-num);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.set-seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.75px);
+  height: 1.5px;
+  background: var(--card-seam);
+  pointer-events: none;
+}
+
+.sets-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.set-history {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  text-align: center;
+  word-break: break-word;
+}
+
+.next-set-actions {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.next-set-actions .primary-action,
+.next-set-actions .next-set-secondary {
+  flex: 1 1 120px;
+}
+
+.bridge-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrl-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.ctrl-btn:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.ctrl-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.primary-action {
+  flex: 1 1 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 80ms ease;
+}
+
+.primary-action:hover {
+  filter: brightness(1.08);
+}
+
+.primary-action:active {
+  transform: scale(0.98);
+}
+
+.share-win-btn {
+  background: var(--serve);
+  color: #161410;
+}
+
+/* Landscape & Desktop Side-by-Side Layout */
+@media (orientation: landscape) and (min-width: 600px), (min-width: 820px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr) 156px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .team-panel {
+    padding: 14px 16px;
+  }
+
+  .bridge {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    text-align: center;
+    padding: 14px 12px;
+    gap: 16px;
+  }
+
+  .sets-rack {
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .sets-label {
+    font-size: 0.65rem;
+  }
+
+  .bridge-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .primary-action {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .next-set-actions {
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .next-set-actions .primary-action,
+  .next-set-actions .next-set-secondary {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .flap-stage,
+  .flap-unit {
+    min-height: 190px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+  .shell {
+    gap: 6px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .team-panel {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .bridge {
+    gap: 10px;
+    padding: 10px 8px;
+  }
+
+  .board {
+    grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .flap-stage,
+  .flap-unit {
+    min-height: 112px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ctrl-btn span {
+    font-size: 0.78rem;
+  }
+
+  .tap-hint {
+    display: none;
+  }
+}
+
+/* Toast (Top Layer popover + fixed fallback — never shifts layout or gets hidden by dialog) */
+.toast {
+  position: fixed;
+  inset: auto auto max(20px, env(safe-area-inset-bottom, 0px) + 12px) 50%;
+  margin: 0;
+  border: 0;
+  transform: translateX(-50%);
+  background: #1e2022;
+  color: #f5f2ea;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  z-index: 60;
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.toast:popover-open {
+  display: block;
+}
+
+/* Dialogs */
+dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+}
+
+dialog::backdrop {
+  background: rgba(18, 20, 22, 0.52);
+  backdrop-filter: blur(2px);
+}
+
+.compact-dialog {
+  width: min(380px, calc(100vw - 24px));
+}
+
+.dialog-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 12px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 2;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.dialog-body {
+  padding: 14px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  max-height: calc(100dvh - 96px);
+}
+
+.compact-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.compact-body input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.panel-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-block h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.panel-block p {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+
+.hint-line {
+  font-size: 0.82rem !important;
+  color: var(--ink-muted);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 440px) {
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.field select,
+.field input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  width: 100%;
+}
+
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dlg-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.dlg-btn:hover {
+  filter: brightness(0.96);
+}
+
+.dlg-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.dlg-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+.dlg-danger:hover {
+  background: rgba(156, 47, 39, 0.1);
+}
+
+#offline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#offline small {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+#versions summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#pastVersions {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 0.85rem;
+}
+
+#pastVersions li div,
+#pastVersions li span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+#pastVersions a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.current-version {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  margin: 4px 0;
+}
+
+.install-block h3 {
+  margin-top: 6px;
+}
+
+.guide-block p strong {
+  color: var(--ink);
+}
+
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+footer p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+footer a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+
+.more-apps-link {
+  font-weight: 600;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .flap-unit.is-flip-fwd .flap-leaf-top,
+  .flap-unit.is-flip-fwd .flap-leaf-bottom,
+  .flap-unit.is-flip-back .flap-leaf-top,
+  .flap-unit.is-flip-back .flap-leaf-bottom {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .icon-btn,
+  .sub-btn,
+  .pts-btn,
+  .ctrl-btn,
+  .primary-action,
+  .flap-unit,
+  .serve-btn,
+  .serve-dot {
+    transition: none !important;
+  }
+}
+
+/* RTL adjustments — scoreboard plates stay physical left/right (dir="ltr") */
+[dir="rtl"] .team-name-btn {
+  text-align: right;
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorMessage" data-text="errorFallback">Something went wrong.</span>
+    <div class="error-actions">
+      <button id="errorReset" type="button" data-text="resetAllBtn">Reset data</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle">Flip Score</strong>
+        <small id="version" class="version-stamp" dir="ltr">v002 · Beta <span class="author-tag">by TaiOne</span></small>
+      </div>
+      <div class="topbar-actions">
+        <button id="soundToggleTop" class="icon-btn" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="m22 9-6 6"/>
+            <path d="m16 9 6 6"/>
+          </svg>
+        </button>
+        <button id="help" class="icon-btn help-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="board" aria-label="Scoreboard" dir="ltr">
+      <!-- Left / Top Team Panel -->
+      <article class="team-panel" id="panelA" data-side="0">
+        <div class="team-head">
+          <button id="serveBtnA" class="serve-btn" type="button" aria-label="Serve" aria-pressed="true">
+            <span class="serve-dot" aria-hidden="true"></span>
+            <span class="serve-label" data-text="serveShort">SRV</span>
+          </button>
+          <button id="teamNameBtnA" class="team-name-btn" type="button" aria-label="Edit team name">
+            <span class="team-stripe" id="stripeA" aria-hidden="true"></span>
+            <span class="team-name-text" id="teamNameA" dir="auto">Home</span>
+          </button>
+          <span class="status-pill" id="statusPillA" hidden></span>
+        </div>
+
+        <button id="flapBtnA" class="flap-stage" type="button" aria-label="Add point">
+          <span class="hinge-pin hinge-left" aria-hidden="true"></span>
+          <span class="hinge-pin hinge-right" aria-hidden="true"></span>
+          <span class="flap-unit" id="flapA" data-digits="2">
+            <span class="flap-half flap-top flap-static-top"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-static-bottom"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-top flap-leaf-top" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-leaf-bottom" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-seam" aria-hidden="true"></span>
+          </span>
+        </button>
+
+        <div class="team-foot">
+          <button id="minusBtnA" class="sub-btn" type="button" aria-label="Minus 1">−1</button>
+          <div class="bball-pts" id="bballPtsA" hidden>
+            <button id="plus2BtnA" class="pts-btn" type="button">+2</button>
+            <button id="plus3BtnA" class="pts-btn" type="button">+3</button>
+          </div>
+          <span class="tap-hint" data-text="tapAdd">Tap plate +1</span>
+        </div>
+      </article>
+
+      <!-- Center Mechanical Bridge -->
+      <aside class="bridge" aria-label="Match controls">
+        <div class="sport-tag" id="sportBadge">Badminton · 21</div>
+
+        <div class="sets-rack" role="group" aria-label="Sets">
+          <button id="setBtnA" class="set-flap" type="button" aria-label="Left team sets">
+            <span class="set-num" id="setNumA">0</span>
+            <span class="set-seam" aria-hidden="true"></span>
+          </button>
+          <span class="sets-label" id="setsLabel" data-text="setsLabel">SETS</span>
+          <button id="setBtnB" class="set-flap" type="button" aria-label="Right team sets">
+            <span class="set-num" id="setNumB">0</span>
+            <span class="set-seam" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="set-history" id="setHistory" aria-label="Set scores" hidden></div>
+
+        <div class="bridge-actions">
+          <button id="swapBtn" class="ctrl-btn" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7 4-4 4 4 4"/>
+              <path d="M3 8h13a4 4 0 0 1 0 8h-1"/>
+              <path d="m17 20 4-4-4-4"/>
+              <path d="M21 16H8a4 4 0 0 1 0-8h1"/>
+            </svg>
+            <span data-text="swapBtn">Swap</span>
+          </button>
+          <button id="undoBtn" class="ctrl-btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7v6h6"/>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+            <span data-text="undoBtn">Undo</span>
+          </button>
+        </div>
+
+        <div class="next-set-actions" id="nextSetActions" hidden>
+          <button id="swapNextSetBtn" class="primary-action" type="button">
+            <span data-text="swapNextSetBtn">Swap &amp; Next Set</span>
+          </button>
+          <button id="nextSetBtn" class="ctrl-btn next-set-secondary" type="button">
+            <span id="nextSetText" data-text="nextSetBtn">Next Set</span>
+          </button>
+        </div>
+        <button id="shareWinBtn" class="primary-action share-win-btn" type="button" hidden>
+          <span data-text="shareResultBtn">Share Result</span>
+        </button>
+      </aside>
+
+      <!-- Right / Bottom Team Panel -->
+      <article class="team-panel" id="panelB" data-side="1">
+        <div class="team-head">
+          <button id="serveBtnB" class="serve-btn" type="button" aria-label="Serve" aria-pressed="false">
+            <span class="serve-dot" aria-hidden="true"></span>
+            <span class="serve-label" data-text="serveShort">SRV</span>
+          </button>
+          <button id="teamNameBtnB" class="team-name-btn" type="button" aria-label="Edit team name">
+            <span class="team-stripe" id="stripeB" aria-hidden="true"></span>
+            <span class="team-name-text" id="teamNameB" dir="auto">Guest</span>
+          </button>
+          <span class="status-pill" id="statusPillB" hidden></span>
+        </div>
+
+        <button id="flapBtnB" class="flap-stage" type="button" aria-label="Add point">
+          <span class="hinge-pin hinge-left" aria-hidden="true"></span>
+          <span class="hinge-pin hinge-right" aria-hidden="true"></span>
+          <span class="flap-unit" id="flapB" data-digits="2">
+            <span class="flap-half flap-top flap-static-top"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-static-bottom"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-top flap-leaf-top" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-half flap-bottom flap-leaf-bottom" aria-hidden="true"><span class="flap-glyph">00</span></span>
+            <span class="flap-seam" aria-hidden="true"></span>
+          </span>
+        </button>
+
+        <div class="team-foot">
+          <button id="minusBtnB" class="sub-btn" type="button" aria-label="Minus 1">−1</button>
+          <div class="bball-pts" id="bballPtsB" hidden>
+            <button id="plus2BtnB" class="pts-btn" type="button">+2</button>
+            <button id="plus3BtnB" class="pts-btn" type="button">+3</button>
+          </div>
+          <span class="tap-hint" data-text="tapAdd">Tap plate +1</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
+
+  <!-- Settings & Help Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" type="submit" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-body">
+      <!-- R053 Share panel at top of Help -->
+      <section class="panel-block share-block">
+        <h3 data-text="shareTitle">Share Score &amp; Setup</h3>
+        <div class="btn-row">
+          <button id="shareBtn" class="dlg-btn dlg-primary" type="button" data-text="shareScoreBtn">Share Score</button>
+          <button id="copyScoreBtn" class="dlg-btn" type="button" data-text="copyTextBtn">Copy Result</button>
+          <button id="copyUrlBtn" class="dlg-btn" type="button" data-text="copyLinkBtn">Copy Link</button>
+        </div>
+        <p class="hint-line" id="shareStatus" role="status" hidden></p>
+      </section>
+
+      <!-- Match & Preferences -->
+      <section class="panel-block">
+        <h3 data-text="settingsTitle">Match &amp; Preferences</h3>
+
+        <div class="field-grid">
+          <label class="field">
+            <span data-text="sportLabel">Sport preset</span>
+            <select id="sportSelect">
+              <option value="badminton" data-text="sportBadminton">Badminton</option>
+              <option value="tabletennis" data-text="sportTableTennis">Table Tennis</option>
+              <option value="volleyball" data-text="sportVolleyball">Volleyball</option>
+              <option value="basketball" data-text="sportBasketball">Basketball</option>
+              <option value="custom" data-text="sportCustom">Custom</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span data-text="targetLabel">Points per set</span>
+            <input id="targetScoreInput" type="number" min="0" max="199" inputmode="numeric" value="21">
+          </label>
+
+          <label class="field">
+            <span data-text="bestOfLabel">Best of</span>
+            <select id="bestOfSelect">
+              <option value="1" data-text="bestOf1">1 set</option>
+              <option value="3" data-text="bestOf3">3 sets</option>
+              <option value="5" data-text="bestOf5">5 sets</option>
+              <option value="7" data-text="bestOf7">7 sets</option>
+              <option value="0" data-text="bestOfFree">Free play</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span data-text="themeLabel">Theme</span>
+            <select id="themeSelect">
+              <option value="light" data-text="themeLight">Warm Studio</option>
+              <option value="dark" data-text="themeDark">Arena Dark</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span data-text="language">Language</span>
+            <select id="language" aria-label="Language"></select>
+          </label>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <input id="autoServeToggle" type="checkbox" checked>
+            <span data-text="autoServeLabel">Auto-rotate serve by sport rules</span>
+          </label>
+
+          <label class="toggle-row">
+            <input id="soundToggle" type="checkbox" checked>
+            <span data-text="soundLabel">Crisp flip-flap sound</span>
+          </label>
+
+          <label class="toggle-row">
+            <input id="wakeLockToggle" type="checkbox" checked>
+            <span data-text="wakeLockLabel">Keep screen awake during match</span>
+          </label>
+        </div>
+
+        <p class="hint-line" id="wakeLockStatus" role="status"></p>
+
+        <div class="btn-row action-row">
+          <button id="resetSetBtn" class="dlg-btn" type="button" data-text="resetSetBtn">Clear Current Set</button>
+          <button id="newMatchBtn" class="dlg-btn dlg-danger" type="button" data-text="newMatchBtn">New Match (0:0)</button>
+        </div>
+      </section>
+
+      <!-- Guide (R034 segmented with bold key points) -->
+      <section class="panel-block guide-block">
+        <h3 data-text="guideTitle">How to Use</h3>
+        <p id="guideScoring"></p>
+        <p id="guideSides"></p>
+        <p id="guideShortcuts"></p>
+        <p id="guidePrivacy"></p>
+      </section>
+
+      <section class="panel-block install-block">
+        <p data-text="fixedVersion"></p>
+      </section>
+
+      <footer>
+        <p data-text="author"></p>
+        <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Inline Team Name Edit Dialog -->
+  <dialog id="teamDialog" class="compact-dialog" aria-labelledby="teamDialogTitle">
+    <form id="teamDialogForm" class="compact-form">
+      <div class="dialog-head">
+        <h2 id="teamDialogTitle" data-text="editTeamTitle">Edit Team Name</h2>
+        <button id="teamDialogClose" class="icon-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="compact-body">
+        <input id="teamDialogInput" type="text" maxlength="24" autocomplete="off" required>
+        <div class="btn-row">
+          <button id="teamDialogCancel" class="dlg-btn" type="button" data-text="cancelBtn">Cancel</button>
+          <button class="dlg-btn dlg-primary" type="submit" data-text="saveBtn">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "appName": "Flip Score",
+    "metaDesc": "a tactile split-flap offline scoreboard for badminton, table tennis, volleyball, and basketball.",
+    "defaultTeamA": "Home",
+    "defaultTeamB": "Guest",
+    "serveShort": "SRV",
+    "serveLabel": "Serve indicator",
+    "tapAdd": "Tap plate +1",
+    "setsLabel": "SETS",
+    "swapBtn": "Swap",
+    "undoBtn": "Undo",
+    "nextSetBtn": "Next Set",
+    "shareResultBtn": "Share Result",
+    "setPointBadge": "SET PT",
+    "matchPointBadge": "MATCH PT",
+    "setWinBadge": "SET WON",
+    "matchWinBadge": "WINNER",
+    "shareTitle": "Share Score & Setup",
+    "shareScoreBtn": "Share Score",
+    "copyTextBtn": "Copy Result",
+    "copyLinkBtn": "Copy Link",
+    "settingsTitle": "Match & Preferences",
+    "sportLabel": "Sport preset",
+    "sportBadminton": "Badminton",
+    "sportTableTennis": "Table Tennis",
+    "sportVolleyball": "Volleyball",
+    "sportBasketball": "Basketball",
+    "sportCustom": "Custom",
+    "targetLabel": "Points per set",
+    "bestOfLabel": "Best of",
+    "bestOf1": "1 set",
+    "bestOf3": "3 sets",
+    "bestOf5": "5 sets",
+    "bestOf7": "7 sets",
+    "bestOfFree": "Free play",
+    "themeLabel": "Theme",
+    "themeLight": "Warm Studio",
+    "themeDark": "Arena Dark",
+    "teamALabel": "Left / Top team",
+    "teamBLabel": "Right / Bottom team",
+    "autoServeLabel": "Auto-rotate serve by sport rules",
+    "soundLabel": "Crisp flip-flap sound",
+    "wakeLockLabel": "Keep screen awake during match",
+    "wakeLockOn": "Screen Wake Lock is active while this page is visible.",
+    "wakeLockOff": "Screen Wake Lock is off.",
+    "wakeLockPending": "Wake Lock will activate when this page is active.",
+    "wakeLockUnsupported": "Wake Lock is not supported in this browser.",
+    "testSoundBtn": "Test Sound",
+    "resetSetBtn": "Clear Current Set",
+    "newMatchBtn": "New Match (0:0)",
+    "confirmNewMatchBtn": "Tap again to reset match",
+    "guideTitle": "How to Use",
+    "guideScoring": "Tap either **large flap plate** to add +1 point. Use **−1** to deduct, or **+2 / +3** in Basketball mode. Tap a **set tile** to adjust sets manually.",
+    "guideSides": "Tap the **serve dot** to switch the server manually, tap a **team name** to rename it, and use **Swap** to switch courts with scores, names, and colors intact. **Undo** restores up to 50 steps.",
+    "guideShortcuts": "Keyboard: **A / Q / ↑** left +1 (**Z** −1), **L / P / ↓** right +1 (**M** −1), **S** swap, **U / Ctrl+Z** undo, **Space** toggle serve, **?** help, **Ctrl+S / ⌘S** offline HTML.",
+    "guidePrivacy": "**100% local & offline.** Scores and settings stay only in your browser storage. Audio plays only when you flip a plate (never silent keep-alive audio).",
+    "editTeamTitle": "Edit Team Name",
+    "cancelBtn": "Cancel",
+    "saveBtn": "Save",
+    "moreApps": "More apps by TaiOne ↗",
+    "opensNewTab": "opens in a new tab",
+    "errorFallback": "Something went wrong while updating the board.",
+    "reloadBtn": "Reload",
+    "resetAllBtn": "Reset data",
+    "swappedToast": "Sides swapped",
+    "nextSetToast": "Ready for next set",
+    "clearedSetToast": "Current set cleared",
+    "newMatchToast": "New match started",
+    "soundOnToast": "Sound on",
+    "soundOffToast": "Sound off",
+    "copiedScoreToast": "Score copied",
+    "copiedLinkToast": "Setup link copied",
+    "swapNextSetBtn": "Swap & Next Set",
+    "swapNextSetToast": "Sides swapped · Next set",
+    "setLockedToast": "Set finished — start next set or undo"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appName": "翻頁計分牌",
+    "metaDesc": "擬真機械翻頁音效的離線計分牌，支援羽球、桌球、排球、籃球。",
+    "defaultTeamA": "主隊",
+    "defaultTeamB": "客隊",
+    "serveShort": "發球",
+    "serveLabel": "發球權標示",
+    "tapAdd": "點牌面 +1",
+    "setsLabel": "局數",
+    "swapBtn": "互換",
+    "undoBtn": "復原",
+    "nextSetBtn": "下一局",
+    "shareResultBtn": "分享戰果",
+    "setPointBadge": "局末點",
+    "matchPointBadge": "賽末點",
+    "setWinBadge": "勝本局",
+    "matchWinBadge": "勝出",
+    "shareTitle": "分享賽況與設定",
+    "shareScoreBtn": "分享戰果",
+    "copyTextBtn": "複製比數",
+    "copyLinkBtn": "複製設定網址",
+    "settingsTitle": "賽制與偏好設定",
+    "sportLabel": "球類預設",
+    "sportBadminton": "羽球",
+    "sportTableTennis": "桌球",
+    "sportVolleyball": "排球",
+    "sportBasketball": "籃球",
+    "sportCustom": "自由計分",
+    "targetLabel": "每局目標分",
+    "bestOfLabel": "賽制",
+    "bestOf1": "1 局決勝",
+    "bestOf3": "三戰兩勝",
+    "bestOf5": "五戰三勝",
+    "bestOf7": "七戰四勝",
+    "bestOfFree": "自由局數",
+    "themeLabel": "外觀主題",
+    "themeLight": "暖灰桌面",
+    "themeDark": "深色場館",
+    "teamALabel": "左／上隊名稱",
+    "teamBLabel": "右／下隊名稱",
+    "autoServeLabel": "依球類規則自動換發球權",
+    "soundLabel": "清脆翻牌音效",
+    "wakeLockLabel": "比賽中螢幕恆亮（防止休眠）",
+    "wakeLockOn": "防休眠已啟用，停留在此畫面時螢幕保持常亮。",
+    "wakeLockOff": "已關閉防休眠。",
+    "wakeLockPending": "返回此畫面後將自動嘗試啟用防休眠。",
+    "wakeLockUnsupported": "此瀏覽器不支援螢幕防休眠（Wake Lock）。",
+    "testSoundBtn": "試聽翻牌聲",
+    "resetSetBtn": "清零本局比數",
+    "newMatchBtn": "新比賽（全部歸零）",
+    "confirmNewMatchBtn": "再按一次確認歸零",
+    "guideTitle": "操作說明",
+    "guideScoring": "直接點擊**大片翻頁牌面**即可 +1 分。下方 **−1** 可扣分；籃球模式另提供 **+2 / +3**。點擊中央**局數小牌**可手動調整局數。",
+    "guideSides": "點擊**發球圓點**手動切換發球權，點擊**隊名**即可就地改名。按下**互換**會將兩隊位置、顏色、分數與局數一併對調。**復原（Undo）**支援回退 50 步。",
+    "guideShortcuts": "鍵盤快捷鍵：**A / Q / ↑** 左隊 +1（**Z** −1）、**L / P / ↓** 右隊 +1（**M** −1）、**S** 互換場地、**U / Ctrl+Z** 復原、**空白鍵** 切發球權、**?** 開啟說明、**Ctrl+S / ⌘S** 下載離線檔。",
+    "guidePrivacy": "**完全本機與離線運作。** 所有比數與設定僅儲存在你的瀏覽器內。翻牌聲僅在使用者操作當下播放，絕不使用無聲音訊防休眠。",
+    "editTeamTitle": "編輯隊伍名稱",
+    "cancelBtn": "取消",
+    "saveBtn": "儲存",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "opensNewTab": "另開新分頁",
+    "errorFallback": "更新計分牌時發生異常。",
+    "reloadBtn": "重新載入",
+    "resetAllBtn": "重設資料",
+    "swappedToast": "已互換場地",
+    "nextSetToast": "已進入下一局",
+    "clearedSetToast": "已清除本局比數",
+    "newMatchToast": "已開始新比賽",
+    "soundOnToast": "已開啟音效",
+    "soundOffToast": "已靜音",
+    "copiedScoreToast": "已複製目前戰況",
+    "copiedLinkToast": "已複製設定網址",
+    "swapNextSetBtn": "換邊開新局",
+    "swapNextSetToast": "已換邊並進入下一局",
+    "setLockedToast": "本局已分勝負，請開新局或復原"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appName": "翻页计分牌",
+    "metaDesc": "拟真机械翻页音效的离线计分牌，支持羽毛球、乒乓球、排球、篮球。",
+    "defaultTeamA": "主队",
+    "defaultTeamB": "客队",
+    "serveShort": "发球",
+    "serveLabel": "发球权标识",
+    "tapAdd": "点牌面 +1",
+    "setsLabel": "局数",
+    "swapBtn": "互换",
+    "undoBtn": "撤销",
+    "nextSetBtn": "下一局",
+    "shareResultBtn": "分享战果",
+    "setPointBadge": "局点",
+    "matchPointBadge": "赛点",
+    "setWinBadge": "胜本局",
+    "matchWinBadge": "胜出",
+    "shareTitle": "分享赛况与设置",
+    "shareScoreBtn": "分享战果",
+    "copyTextBtn": "复制比分",
+    "copyLinkBtn": "复制设置链接",
+    "settingsTitle": "赛制与偏好设置",
+    "sportLabel": "球类预设",
+    "sportBadminton": "羽毛球",
+    "sportTableTennis": "乒乓球",
+    "sportVolleyball": "排球",
+    "sportBasketball": "篮球",
+    "sportCustom": "自由计分",
+    "targetLabel": "每局目标分",
+    "bestOfLabel": "赛制",
+    "bestOf1": "1 局决胜",
+    "bestOf3": "三局两胜",
+    "bestOf5": "五局三胜",
+    "bestOf7": "七局四胜",
+    "bestOfFree": "自由局数",
+    "themeLabel": "外观主题",
+    "themeLight": "暖灰桌面",
+    "themeDark": "深色场馆",
+    "teamALabel": "左／上队名称",
+    "teamBLabel": "右／下队名称",
+    "autoServeLabel": "按规则自动轮换发球权",
+    "soundLabel": "清脆翻牌音效",
+    "wakeLockLabel": "比赛中保持屏幕常亮（防休眠）",
+    "wakeLockOn": "防休眠已启用，停留在此页面时保持常亮。",
+    "wakeLockOff": "已关闭防休眠。",
+    "wakeLockPending": "回到此页面后将自动尝试启用防休眠。",
+    "wakeLockUnsupported": "当前浏览器不支持屏幕防休眠（Wake Lock）。",
+    "testSoundBtn": "试听翻牌声",
+    "resetSetBtn": "清零本局比分",
+    "newMatchBtn": "新比赛（全部归零）",
+    "confirmNewMatchBtn": "再按一次确认归零",
+    "guideTitle": "操作说明",
+    "guideScoring": "点击**大片翻页牌面**即可 +1 分。下方 **−1** 可扣分；篮球模式另有 **+2 / +3**。点击中央**局数小牌**可手动调整局数。",
+    "guideSides": "点击**发球圆点**手动切换发球权，点击**队名**可直接改名。按下**互换**将同时对调位置、颜色、比分与局数。**撤销**最多支持 50 步。",
+    "guideShortcuts": "键盘快捷键：**A / Q / ↑** 左队 +1（**Z** −1），**L / P / ↓** 右队 +1（**M** −1），**S** 互换场地，**U / Ctrl+Z** 撤销，**空格** 切换发球权，**?** 说明，**Ctrl+S / ⌘S** 下载离线文件。",
+    "guidePrivacy": "**完全本地与离线运行。** 所有比分和设置仅保存在你的浏览器内。翻牌音效仅在操作时触发，绝不使用静音音频防休眠。",
+    "editTeamTitle": "编辑队伍名称",
+    "cancelBtn": "取消",
+    "saveBtn": "保存",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "opensNewTab": "在新标签页打开",
+    "errorFallback": "更新计分牌时出现异常。",
+    "reloadBtn": "重新加载",
+    "resetAllBtn": "重置数据",
+    "swappedToast": "已互换场地",
+    "nextSetToast": "已进入下一局",
+    "clearedSetToast": "已清除本局比分",
+    "newMatchToast": "已开始新比赛",
+    "soundOnToast": "已开启音效",
+    "soundOffToast": "已静音",
+    "copiedScoreToast": "已复制当前赛况",
+    "copiedLinkToast": "已复制设置链接",
+    "swapNextSetBtn": "换边开新局",
+    "swapNextSetToast": "已换边并进入下一局",
+    "setLockedToast": "本局已分胜负，请开新局或撤销"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appName": "フリップスコアボード",
+    "metaDesc": "バドミントン・卓球・バレー・バスケ対応、機械式フリップ音のオフラインスコアボード。",
+    "defaultTeamA": "ホーム",
+    "defaultTeamB": "ゲスト",
+    "serveShort": "サーブ",
+    "serveLabel": "サーブ権",
+    "tapAdd": "タップで +1",
+    "setsLabel": "セット",
+    "swapBtn": "コート交代",
+    "undoBtn": "戻す",
+    "nextSetBtn": "次のセット",
+    "shareResultBtn": "結果を共有",
+    "setPointBadge": "セットP",
+    "matchPointBadge": "マッチP",
+    "setWinBadge": "セット獲得",
+    "matchWinBadge": "勝利",
+    "shareTitle": "スコアと設定を共有",
+    "shareScoreBtn": "スコアを共有",
+    "copyTextBtn": "スコアをコピー",
+    "copyLinkBtn": "設定リンクをコピー",
+    "settingsTitle": "ルールと設定",
+    "sportLabel": "競技プリセット",
+    "sportBadminton": "バドミントン",
+    "sportTableTennis": "卓球",
+    "sportVolleyball": "バレーボール",
+    "sportBasketball": "バスケットボール",
+    "sportCustom": "カスタム",
+    "targetLabel": "1セットの目標点",
+    "bestOfLabel": "セット形式",
+    "bestOf1": "1セット",
+    "bestOf3": "3セットマッチ",
+    "bestOf5": "5セットマッチ",
+    "bestOf7": "7セットマッチ",
+    "bestOfFree": "フリー",
+    "themeLabel": "テーマ",
+    "themeLight": "ウォームライト",
+    "themeDark": "アリーナダーク",
+    "teamALabel": "左／上のチーム名",
+    "teamBLabel": "右／下のチーム名",
+    "autoServeLabel": "競技ルールでサーブ権を自動交代",
+    "soundLabel": "フリップめくり音",
+    "wakeLockLabel": "試合中は画面をスリープさせない",
+    "wakeLockOn": "スリープ防止が有効です。",
+    "wakeLockOff": "スリープ防止はオフです。",
+    "wakeLockPending": "画面に戻ると自動で有効化を試みます。",
+    "wakeLockUnsupported": "このブラウザは Wake Lock に非対応です。",
+    "testSoundBtn": "音をテスト",
+    "resetSetBtn": "このセットをリセット",
+    "newMatchBtn": "新しい試合（0:0）",
+    "confirmNewMatchBtn": "もう一度押してリセット",
+    "guideTitle": "使い方",
+    "guideScoring": "**大きな数字パネル**をタップして +1。**−1** で減点、バスケでは **+2 / +3** が使えます。**セット数**をタップすると手動調整できます。",
+    "guideSides": "**サーブの丸印**でサーブ権を切替、**チーム名**をタップして編集。**コート交代**で左右・色・スコア・セットを一括入替。**戻す**は最大50手。",
+    "guideShortcuts": "キーボード：**A/Q/↑** 左+1（**Z** −1）、**L/P/↓** 右+1（**M** −1）、**S** 交代、**U/Ctrl+Z** 戻す、**Space** サーブ切替、**?** ヘルプ、**Ctrl+S/⌘S** 保存。",
+    "guidePrivacy": "**完全ローカル・オフライン。** データはブラウザ内のみに保存され、無音オーディオによるスリープ防止は行いません。",
+    "editTeamTitle": "チーム名を編集",
+    "cancelBtn": "キャンセル",
+    "saveBtn": "保存",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "opensNewTab": "新しいタブで開きます",
+    "errorFallback": "表示の更新中に問題が発生しました。",
+    "reloadBtn": "再読み込み",
+    "resetAllBtn": "データを初期化",
+    "swappedToast": "コートを交代しました",
+    "nextSetToast": "次のセットへ進みました",
+    "clearedSetToast": "このセットをクリアしました",
+    "newMatchToast": "新しい試合を開始しました",
+    "soundOnToast": "サウンド ON",
+    "soundOffToast": "ミュート",
+    "copiedScoreToast": "スコアをコピーしました",
+    "copiedLinkToast": "設定リンクをコピーしました",
+    "swapNextSetBtn": "コート交代して次セット",
+    "swapNextSetToast": "コート交代・次のセットへ",
+    "setLockedToast": "セット終了 — 次セットまたは元に戻す"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appName": "플립 점수판",
+    "metaDesc": "배드민턴, 탁구, 배구, 농구를 위한 아날로그 플립 사운드 오프라인 점수판.",
+    "defaultTeamA": "홈",
+    "defaultTeamB": "게스트",
+    "serveShort": "서브",
+    "serveLabel": "서브권",
+    "tapAdd": "판 탭 +1",
+    "setsLabel": "세트",
+    "swapBtn": "교대",
+    "undoBtn": "되돌리기",
+    "nextSetBtn": "다음 세트",
+    "shareResultBtn": "결과 공유",
+    "setPointBadge": "세트P",
+    "matchPointBadge": "매치P",
+    "setWinBadge": "세트 승",
+    "matchWinBadge": "승리",
+    "shareTitle": "점수 및 설정 공유",
+    "shareScoreBtn": "점수 공유",
+    "copyTextBtn": "점수 복사",
+    "copyLinkBtn": "설정 링크 복사",
+    "settingsTitle": "경기 및 환경설정",
+    "sportLabel": "종목 프리셋",
+    "sportBadminton": "배드민턴",
+    "sportTableTennis": "탁구",
+    "sportVolleyball": "배구",
+    "sportBasketball": "농구",
+    "sportCustom": "사용자 지정",
+    "targetLabel": "세트 목표 점수",
+    "bestOfLabel": "경기 방식",
+    "bestOf1": "1세트",
+    "bestOf3": "3전 2선승",
+    "bestOf5": "5전 3선승",
+    "bestOf7": "7전 4선승",
+    "bestOfFree": "자유 진행",
+    "themeLabel": "테마",
+    "themeLight": "웜 스튜디오",
+    "themeDark": "아레나 다크",
+    "teamALabel": "왼쪽/위 팀명",
+    "teamBLabel": "오른쪽/아래 팀명",
+    "autoServeLabel": "종목 규칙에 따라 서브 자동 교대",
+    "soundLabel": "플립 넘김 효과음",
+    "wakeLockLabel": "경기 중 화면 켜짐 유지",
+    "wakeLockOn": "화면 꺼짐 방지가 켜져 있습니다.",
+    "wakeLockOff": "화면 꺼짐 방지가 꺼져 있습니다.",
+    "wakeLockPending": "화면을 활성화하면 다시 시도합니다.",
+    "wakeLockUnsupported": "이 브라우저는 Wake Lock을 지원하지 않습니다.",
+    "testSoundBtn": "소리 테스트",
+    "resetSetBtn": "현재 세트 초기화",
+    "newMatchBtn": "새 경기 (0:0)",
+    "confirmNewMatchBtn": "다시 눌러 초기화 확인",
+    "guideTitle": "사용 방법",
+    "guideScoring": "**큰 점수판**을 탭해 +1. **−1**로 감점하며 농구 모드에서는 **+2 / +3**을 지원합니다. 중앙 **세트 칸**을 눌러 수동 조정할 수 있습니다.",
+    "guideSides": "**서브 점**으로 서브권을 바꾸고 **팀명**을 눌러 바로 수정하세요. **교대**는 위치·색상·점수·세트를 모두 맞바꿉니다. **되돌리기**는 최대 50단계.",
+    "guideShortcuts": "단축키: **A/Q/↑** 왼쪽 +1 (**Z** −1), **L/P/↓** 오른쪽 +1 (**M** −1), **S** 교대, **U/Ctrl+Z** 되돌리기, **Space** 서브 전환, **?** 도움말, **Ctrl+S/⌘S** 저장.",
+    "guidePrivacy": "**100% 로컬·오프라인.** 기록은 브라우저에만 저장되며 무음 오디오를 사용하지 않습니다.",
+    "editTeamTitle": "팀 이름 수정",
+    "cancelBtn": "취소",
+    "saveBtn": "저장",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "opensNewTab": "새 탭에서 열림",
+    "errorFallback": "점수판을 갱신하는 중 오류가 발생했습니다.",
+    "reloadBtn": "새로고침",
+    "resetAllBtn": "데이터 초기화",
+    "swappedToast": "진영을 바꿨습니다",
+    "nextSetToast": "다음 세트를 시작합니다",
+    "clearedSetToast": "현재 세트를 지웠습니다",
+    "newMatchToast": "새 경기를 시작했습니다",
+    "soundOnToast": "효과음 켜짐",
+    "soundOffToast": "음소거",
+    "copiedScoreToast": "점수가 복사되었습니다",
+    "copiedLinkToast": "설정 링크가 복사되었습니다",
+    "swapNextSetBtn": "코트 교대 후 다음 세트",
+    "swapNextSetToast": "코트 교대 · 다음 세트 시작",
+    "setLockedToast": "세트 종료 — 다음 세트 또는 실행 취소"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appName": "Marcador de solapas",
+    "metaDesc": "Marcador offline con solapas mecánicas y sonido nítido para bádminton, tenis de mesa, voleibol y baloncesto.",
+    "defaultTeamA": "Local",
+    "defaultTeamB": "Visitante",
+    "serveShort": "SAQ",
+    "serveLabel": "Turno de saque",
+    "tapAdd": "Toca +1",
+    "setsLabel": "SETS",
+    "swapBtn": "Cambiar",
+    "undoBtn": "Deshacer",
+    "nextSetBtn": "Siguiente set",
+    "shareResultBtn": "Compartir",
+    "setPointBadge": "PTO SET",
+    "matchPointBadge": "PTO PART.",
+    "setWinBadge": "SET GAN.",
+    "matchWinBadge": "GANADOR",
+    "shareTitle": "Compartir marcador y ajustes",
+    "shareScoreBtn": "Compartir",
+    "copyTextBtn": "Copiar resultado",
+    "copyLinkBtn": "Copiar enlace",
+    "settingsTitle": "Partido y preferencias",
+    "sportLabel": "Deporte",
+    "sportBadminton": "Bádminton",
+    "sportTableTennis": "Tenis de mesa",
+    "sportVolleyball": "Voleibol",
+    "sportBasketball": "Baloncesto",
+    "sportCustom": "Personalizado",
+    "targetLabel": "Puntos por set",
+    "bestOfLabel": "Al mejor de",
+    "bestOf1": "1 set",
+    "bestOf3": "3 sets",
+    "bestOf5": "5 sets",
+    "bestOf7": "7 sets",
+    "bestOfFree": "Libre",
+    "themeLabel": "Tema",
+    "themeLight": "Estudio cálido",
+    "themeDark": "Arena oscura",
+    "teamALabel": "Equipo izq./sup.",
+    "teamBLabel": "Equipo der./inf.",
+    "autoServeLabel": "Rotar saque automáticamente según reglas",
+    "soundLabel": "Sonido de solapa",
+    "wakeLockLabel": "Mantener pantalla encendida en el partido",
+    "wakeLockOn": "Pantalla activa habilitada.",
+    "wakeLockOff": "Pantalla activa desactivada.",
+    "wakeLockPending": "Se activará al volver a esta pestaña.",
+    "wakeLockUnsupported": "Wake Lock no es compatible con este navegador.",
+    "testSoundBtn": "Probar sonido",
+    "resetSetBtn": "Borrar set actual",
+    "newMatchBtn": "Nuevo partido (0:0)",
+    "confirmNewMatchBtn": "Pulsa de nuevo para reiniciar",
+    "guideTitle": "Cómo usar",
+    "guideScoring": "Toca una **placa grande** para sumar +1. Usa **−1** para restar o **+2 / +3** en baloncesto. Toca el **contador de sets** para ajustarlo.",
+    "guideSides": "Toca el **punto de saque** para cambiar quien saca y el **nombre del equipo** para editarlo. **Cambiar** invierte lados y colores. **Deshacer** guarda 50 pasos.",
+    "guideShortcuts": "Teclado: **A/Q/↑** izq. +1 (**Z** −1), **L/P/↓** der. +1 (**M** −1), **S** cambiar, **U/Ctrl+Z** deshacer, **Espacio** saque, **?** ayuda, **Ctrl+S/⌘S** guardar.",
+    "guidePrivacy": "**100% local y offline.** Sin cuentas ni subida de datos; el audio solo suena al interactuar.",
+    "editTeamTitle": "Editar nombre del equipo",
+    "cancelBtn": "Cancelar",
+    "saveBtn": "Guardar",
+    "moreApps": "Más apps de TaiOne ↗",
+    "opensNewTab": "se abre en una pestaña nueva",
+    "errorFallback": "Ocurrió un error al actualizar el marcador.",
+    "reloadBtn": "Recargar",
+    "resetAllBtn": "Restablecer",
+    "swappedToast": "Lados intercambiados",
+    "nextSetToast": "Listo para el siguiente set",
+    "clearedSetToast": "Set actual borrado",
+    "newMatchToast": "Nuevo partido iniciado",
+    "soundOnToast": "Sonido activado",
+    "soundOffToast": "Silenciado",
+    "copiedScoreToast": "Resultado copiado",
+    "copiedLinkToast": "Enlace copiado",
+    "swapNextSetBtn": "Cambiar y siguiente set",
+    "swapNextSetToast": "Lados cambiados · Siguiente set",
+    "setLockedToast": "Set terminado: inicia el siguiente o deshaz"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appName": "Placar de virar",
+    "metaDesc": "Placar offline com efeito mecânico e som nítido para badminton, tênis de mesa, vôlei e basquete.",
+    "defaultTeamA": "Casa",
+    "defaultTeamB": "Visitante",
+    "serveShort": "SAQ",
+    "serveLabel": "Indicação de saque",
+    "tapAdd": "Toque +1",
+    "setsLabel": "SETS",
+    "swapBtn": "Trocar",
+    "undoBtn": "Desfazer",
+    "nextSetBtn": "Próximo set",
+    "shareResultBtn": "Compartilhar",
+    "setPointBadge": "SET PT",
+    "matchPointBadge": "MATCH PT",
+    "setWinBadge": "VENCEU SET",
+    "matchWinBadge": "VENCEDOR",
+    "shareTitle": "Compartilhar placar",
+    "shareScoreBtn": "Compartilhar",
+    "copyTextBtn": "Copiar resultado",
+    "copyLinkBtn": "Copiar link",
+    "settingsTitle": "Partida e preferências",
+    "sportLabel": "Esporte",
+    "sportBadminton": "Badminton",
+    "sportTableTennis": "Tênis de mesa",
+    "sportVolleyball": "Vôlei",
+    "sportBasketball": "Basquete",
+    "sportCustom": "Personalizado",
+    "targetLabel": "Pontos por set",
+    "bestOfLabel": "Melhor de",
+    "bestOf1": "1 set",
+    "bestOf3": "3 sets",
+    "bestOf5": "5 sets",
+    "bestOf7": "7 sets",
+    "bestOfFree": "Livre",
+    "themeLabel": "Tema",
+    "themeLight": "Claro suave",
+    "themeDark": "Arena escura",
+    "teamALabel": "Time esq./sup.",
+    "teamBLabel": "Time dir./inf.",
+    "autoServeLabel": "Alternar saque automaticamente",
+    "soundLabel": "Som de placa virando",
+    "wakeLockLabel": "Manter tela acesa durante a partida",
+    "wakeLockOn": "Tela sempre ligada ativa.",
+    "wakeLockOff": "Tela sempre ligada desativada.",
+    "wakeLockPending": "Será reativada ao voltar para esta tela.",
+    "wakeLockUnsupported": "Este navegador não suporta Wake Lock.",
+    "testSoundBtn": "Testar som",
+    "resetSetBtn": "Zerar set atual",
+    "newMatchBtn": "Nova partida (0:0)",
+    "confirmNewMatchBtn": "Toque novamente para zerar",
+    "guideTitle": "Como usar",
+    "guideScoring": "Toque na **placa grande** para somar +1. Use **−1** para corrigir ou **+2 / +3** no basquete. Toque nos **sets** para ajustar manualmente.",
+    "guideSides": "Toque no **ponto de saque** para trocar quem saca e no **nome** para renomear. **Trocar** inverte lados e cores. **Desfazer** volta até 50 ações.",
+    "guideShortcuts": "Teclado: **A/Q/↑** esq. +1 (**Z** −1), **L/P/↓** dir. +1 (**M** −1), **S** trocar, **U/Ctrl+Z** desfazer, **Espaço** saque, **?** ajuda, **Ctrl+S/⌘S** offline.",
+    "guidePrivacy": "**100% local e offline.** Nenhum dado sai do navegador e não há áudio silencioso.",
+    "editTeamTitle": "Editar nome do time",
+    "cancelBtn": "Cancelar",
+    "saveBtn": "Salvar",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "opensNewTab": "abre em nova aba",
+    "errorFallback": "Ocorreu um erro ao atualizar o placar.",
+    "reloadBtn": "Recarregar",
+    "resetAllBtn": "Redefinir",
+    "swappedToast": "Lados trocados",
+    "nextSetToast": "Próximo set pronto",
+    "clearedSetToast": "Set zerado",
+    "newMatchToast": "Nova partida iniciada",
+    "soundOnToast": "Som ligado",
+    "soundOffToast": "Som desligado",
+    "copiedScoreToast": "Resultado copiado",
+    "copiedLinkToast": "Link copiado",
+    "swapNextSetBtn": "Trocar e próximo set",
+    "swapNextSetToast": "Lados trocados · Próximo set",
+    "setLockedToast": "Set encerrado — inicie o próximo ou desfaça"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appName": "Tableau de score",
+    "metaDesc": "Tableau d’affichage mécanique hors ligne pour badminton, tennis de table, volley et basket.",
+    "defaultTeamA": "Domicile",
+    "defaultTeamB": "Invité",
+    "serveShort": "SRV",
+    "serveLabel": "Indicateur de service",
+    "tapAdd": "Touchez +1",
+    "setsLabel": "SETS",
+    "swapBtn": "Inverser",
+    "undoBtn": "Annuler",
+    "nextSetBtn": "Set suivant",
+    "shareResultBtn": "Partager",
+    "setPointBadge": "BALLE SET",
+    "matchPointBadge": "BALLE MATCH",
+    "setWinBadge": "SET GAGNÉ",
+    "matchWinBadge": "VAINQUEUR",
+    "shareTitle": "Partager le score",
+    "shareScoreBtn": "Partager",
+    "copyTextBtn": "Copier le score",
+    "copyLinkBtn": "Copier le lien",
+    "settingsTitle": "Match et préférences",
+    "sportLabel": "Sport",
+    "sportBadminton": "Badminton",
+    "sportTableTennis": "Tennis de table",
+    "sportVolleyball": "Volley-ball",
+    "sportBasketball": "Basket-ball",
+    "sportCustom": "Personnalisé",
+    "targetLabel": "Points par set",
+    "bestOfLabel": "Format",
+    "bestOf1": "1 set",
+    "bestOf3": "3 sets",
+    "bestOf5": "5 sets",
+    "bestOf7": "7 sets",
+    "bestOfFree": "Libre",
+    "themeLabel": "Thème",
+    "themeLight": "Atelier clair",
+    "themeDark": "Salle sombre",
+    "teamALabel": "Équipe gauche/haut",
+    "teamBLabel": "Équipe droite/bas",
+    "autoServeLabel": "Alterner le service automatiquement",
+    "soundLabel": "Son de volet mécanique",
+    "wakeLockLabel": "Garder l’écran allumé pendant le match",
+    "wakeLockOn": "Écran maintenu allumé.",
+    "wakeLockOff": "Maintien de l’écran désactivé.",
+    "wakeLockPending": "Activation au retour sur cet écran.",
+    "wakeLockUnsupported": "Wake Lock non pris en charge.",
+    "testSoundBtn": "Tester le son",
+    "resetSetBtn": "Effacer le set",
+    "newMatchBtn": "Nouveau match (0:0)",
+    "confirmNewMatchBtn": "Appuyez encore pour réinitialiser",
+    "guideTitle": "Mode d’emploi",
+    "guideScoring": "Touchez une **grande plaque** pour +1. Utilisez **−1** pour corriger ou **+2 / +3** au basket. Touchez les **sets** pour les modifier.",
+    "guideSides": "Touchez le **point de service** pour changer le serveur et le **nom** pour le modifier. **Inverser** échange côtés et couleurs. **Annuler** garde 50 étapes.",
+    "guideShortcuts": "Clavier : **A/Q/↑** gauche +1 (**Z** −1), **L/P/↓** droite +1 (**M** −1), **S** inverser, **U/Ctrl+Z** annuler, **Espace** service, **?** aide, **Ctrl+S/⌘S** HTML.",
+    "guidePrivacy": "**100% local et hors ligne.** Aucun envoi de données, aucun son silencieux.",
+    "editTeamTitle": "Modifier l’équipe",
+    "cancelBtn": "Annuler",
+    "saveBtn": "Enregistrer",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "opensNewTab": "s’ouvre dans un nouvel onglet",
+    "errorFallback": "Une erreur est survenue.",
+    "reloadBtn": "Recharger",
+    "resetAllBtn": "Réinitialiser",
+    "swappedToast": "Côtés inversés",
+    "nextSetToast": "Prêt pour le set suivant",
+    "clearedSetToast": "Set effacé",
+    "newMatchToast": "Nouveau match commencé",
+    "soundOnToast": "Son activé",
+    "soundOffToast": "Son coupé",
+    "copiedScoreToast": "Score copié",
+    "copiedLinkToast": "Lien copié",
+    "swapNextSetBtn": "Changer de côté et set suivant",
+    "swapNextSetToast": "Côtés échangés · Set suivant",
+    "setLockedToast": "Set terminé — passez au suivant ou annulez"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appName": "Klapp-Anzeigetafel",
+    "metaDesc": "Mechanische Offline-Anzeigetafel mit Klickgeräusch für Badminton, Tischtennis, Volleyball und Basketball.",
+    "defaultTeamA": "Heim",
+    "defaultTeamB": "Gast",
+    "serveShort": "AUF",
+    "serveLabel": "Aufschlaganzeige",
+    "tapAdd": "Tippen +1",
+    "setsLabel": "SÄTZE",
+    "swapBtn": "Tauschen",
+    "undoBtn": "Zurück",
+    "nextSetBtn": "Nächster Satz",
+    "shareResultBtn": "Teilen",
+    "setPointBadge": "SATZBALL",
+    "matchPointBadge": "MATCHBALL",
+    "setWinBadge": "SATZ GEW.",
+    "matchWinBadge": "SIEGER",
+    "shareTitle": "Stand & Setup teilen",
+    "shareScoreBtn": "Teilen",
+    "copyTextBtn": "Ergebnis kopieren",
+    "copyLinkBtn": "Link kopieren",
+    "settingsTitle": "Spiel & Einstellungen",
+    "sportLabel": "Sportart",
+    "sportBadminton": "Badminton",
+    "sportTableTennis": "Tischtennis",
+    "sportVolleyball": "Volleyball",
+    "sportBasketball": "Basketball",
+    "sportCustom": "Eigenes",
+    "targetLabel": "Punkte pro Satz",
+    "bestOfLabel": "Best of",
+    "bestOf1": "1 Satz",
+    "bestOf3": "3 Sätze",
+    "bestOf5": "5 Sätze",
+    "bestOf7": "7 Sätze",
+    "bestOfFree": "Frei",
+    "themeLabel": "Design",
+    "themeLight": "Warm hell",
+    "themeDark": "Halle dunkel",
+    "teamALabel": "Team links/oben",
+    "teamBLabel": "Team rechts/unten",
+    "autoServeLabel": "Aufschlag nach Regeln wechseln",
+    "soundLabel": "Klapp-Klickgeräusch",
+    "wakeLockLabel": "Bildschirm während des Spiels wach halten",
+    "wakeLockOn": "Wake Lock ist aktiv.",
+    "wakeLockOff": "Wake Lock ist aus.",
+    "wakeLockPending": "Wird beim Aktivieren erneut versucht.",
+    "wakeLockUnsupported": "Wake Lock wird nicht unterstützt.",
+    "testSoundBtn": "Ton testen",
+    "resetSetBtn": "Aktuellen Satz leeren",
+    "newMatchBtn": "Neues Spiel (0:0)",
+    "confirmNewMatchBtn": "Nochmal tippen zum Zurücksetzen",
+    "guideTitle": "Bedienung",
+    "guideScoring": "Tippe auf eine **große Platte** für +1. **−1** zieht ab, im Basketball gibt es **+2 / +3**. **Sätze** lassen sich direkt antippen.",
+    "guideSides": "**Aufschlag-Punkt** wechseln, **Teamnamen** direkt umbenennen. **Tauschen** dreht Seiten samt Farben. **Zurück** speichert 50 Schritte.",
+    "guideShortcuts": "Tasten: **A/Q/↑** links +1 (**Z** −1), **L/P/↓** rechts +1 (**M** −1), **S** tauschen, **U/Ctrl+Z** zurück, **Leertaste** Aufschlag, **?** Hilfe, **Ctrl+S/⌘S** HTML.",
+    "guidePrivacy": "**100% lokal & offline.** Keine Übertragung, kein lautloser Ton.",
+    "editTeamTitle": "Teamnamen bearbeiten",
+    "cancelBtn": "Abbrechen",
+    "saveBtn": "Speichern",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "opensNewTab": "öffnet in neuem Tab",
+    "errorFallback": "Beim Aktualisieren ist ein Fehler aufgetreten.",
+    "reloadBtn": "Neu laden",
+    "resetAllBtn": "Zurücksetzen",
+    "swappedToast": "Seiten getauscht",
+    "nextSetToast": "Bereit für den nächsten Satz",
+    "clearedSetToast": "Satz geleert",
+    "newMatchToast": "Neues Spiel gestartet",
+    "soundOnToast": "Ton an",
+    "soundOffToast": "Ton aus",
+    "copiedScoreToast": "Stand kopiert",
+    "copiedLinkToast": "Link kopiert",
+    "swapNextSetBtn": "Seitenwechsel & nächster Satz",
+    "swapNextSetToast": "Seiten gewechselt · Nächster Satz",
+    "setLockedToast": "Satz beendet — nächsten Satz starten oder rückgängig"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appName": "Tabellone segnapunti",
+    "metaDesc": "Segnapunti offline a palette meccaniche per badminton, ping pong, pallavolo e basket.",
+    "defaultTeamA": "Casa",
+    "defaultTeamB": "Ospite",
+    "serveShort": "SRV",
+    "serveLabel": "Indicatore servizio",
+    "tapAdd": "Tocca +1",
+    "setsLabel": "SET",
+    "swapBtn": "Inverti",
+    "undoBtn": "Annulla",
+    "nextSetBtn": "Prossimo set",
+    "shareResultBtn": "Condividi",
+    "setPointBadge": "SET PT",
+    "matchPointBadge": "MATCH PT",
+    "setWinBadge": "SET VINTO",
+    "matchWinBadge": "VINCITORE",
+    "shareTitle": "Condividi punteggio",
+    "shareScoreBtn": "Condividi",
+    "copyTextBtn": "Copia risultato",
+    "copyLinkBtn": "Copia link",
+    "settingsTitle": "Partita e preferenze",
+    "sportLabel": "Sport",
+    "sportBadminton": "Badminton",
+    "sportTableTennis": "Tennistavolo",
+    "sportVolleyball": "Pallavolo",
+    "sportBasketball": "Basket",
+    "sportCustom": "Personalizzato",
+    "targetLabel": "Punti per set",
+    "bestOfLabel": "Al meglio di",
+    "bestOf1": "1 set",
+    "bestOf3": "3 set",
+    "bestOf5": "5 set",
+    "bestOf7": "7 set",
+    "bestOfFree": "Libero",
+    "themeLabel": "Tema",
+    "themeLight": "Chiaro caldo",
+    "themeDark": "Arena scura",
+    "teamALabel": "Squadra sin./alto",
+    "teamBLabel": "Squadra des./basso",
+    "autoServeLabel": "Alterna servizio automaticamente",
+    "soundLabel": "Suono paletta meccanica",
+    "wakeLockLabel": "Mantieni lo schermo acceso durante la partita",
+    "wakeLockOn": "Schermo attivo.",
+    "wakeLockOff": "Schermo sempre acceso disattivo.",
+    "wakeLockPending": "Si attiverà al ritorno sulla pagina.",
+    "wakeLockUnsupported": "Wake Lock non supportato.",
+    "testSoundBtn": "Prova suono",
+    "resetSetBtn": "Azzera set attuale",
+    "newMatchBtn": "Nuova partita (0:0)",
+    "confirmNewMatchBtn": "Tocca ancora per azzerare",
+    "guideTitle": "Come si usa",
+    "guideScoring": "Tocca una **placca grande** per +1. Usa **−1** o **+2 / +3** nel basket. Tocca i **set** per modificarli.",
+    "guideSides": "Tocca il **pallino servizio** per cambiare battuta e il **nome** per rinominare. **Inverti** scambia lati e colori. **Annulla** salva 50 passi.",
+    "guideShortcuts": "Tastiera: **A/Q/↑** sin. +1 (**Z** −1), **L/P/↓** des. +1 (**M** −1), **S** inverti, **U/Ctrl+Z** annulla, **Spazio** servizio, **?** guida, **Ctrl+S/⌘S** HTML.",
+    "guidePrivacy": "**100% locale e offline.** Nessun dato inviato e nessun audio silenzioso.",
+    "editTeamTitle": "Modifica squadra",
+    "cancelBtn": "Annulla",
+    "saveBtn": "Salva",
+    "moreApps": "Altre app di TaiOne ↗",
+    "opensNewTab": "si apre in una nuova scheda",
+    "errorFallback": "Si è verificato un errore.",
+    "reloadBtn": "Ricarica",
+    "resetAllBtn": "Ripristina",
+    "swappedToast": "Campi invertiti",
+    "nextSetToast": "Pronto per il prossimo set",
+    "clearedSetToast": "Set azzerato",
+    "newMatchToast": "Nuova partita iniziata",
+    "soundOnToast": "Audio attivo",
+    "soundOffToast": "Audio disattivato",
+    "copiedScoreToast": "Risultato copiato",
+    "copiedLinkToast": "Link copiato",
+    "swapNextSetBtn": "Cambia campo e set successivo",
+    "swapNextSetToast": "Campi scambiati · Set successivo",
+    "setLockedToast": "Set concluso — avvia il prossimo o annulla"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appName": "Перекидное табло",
+    "metaDesc": "Офлайн-табло с перекидными пластинами и звуком щелчка для бадминтона, настольного тенниса, волейбола и баскетбола.",
+    "defaultTeamA": "Хозяева",
+    "defaultTeamB": "Гости",
+    "serveShort": "ПОД",
+    "serveLabel": "Подача",
+    "tapAdd": "Нажать +1",
+    "setsLabel": "СЕТЫ",
+    "swapBtn": "Смена",
+    "undoBtn": "Отмена",
+    "nextSetBtn": "След. сет",
+    "shareResultBtn": "Поделиться",
+    "setPointBadge": "СЕТБОЛ",
+    "matchPointBadge": "МАТЧБОЛ",
+    "setWinBadge": "СЕТ ВЗЯТ",
+    "matchWinBadge": "ПОБЕДА",
+    "shareTitle": "Поделиться счётом",
+    "shareScoreBtn": "Поделиться",
+    "copyTextBtn": "Копировать счёт",
+    "copyLinkBtn": "Копировать ссылку",
+    "settingsTitle": "Матч и настройки",
+    "sportLabel": "Вид спорта",
+    "sportBadminton": "Бадминтон",
+    "sportTableTennis": "Настольный теннис",
+    "sportVolleyball": "Волейбол",
+    "sportBasketball": "Баскетбол",
+    "sportCustom": "Свой",
+    "targetLabel": "Очков в сете",
+    "bestOfLabel": "Формат",
+    "bestOf1": "1 сет",
+    "bestOf3": "До 2 побед",
+    "bestOf5": "До 3 побед",
+    "bestOf7": "До 4 побед",
+    "bestOfFree": "Свободный",
+    "themeLabel": "Тема",
+    "themeLight": "Тёплая светлая",
+    "themeDark": "Тёмный зал",
+    "teamALabel": "Команда слева/сверху",
+    "teamBLabel": "Команда справа/снизу",
+    "autoServeLabel": "Автосмена подачи по правилам",
+    "soundLabel": "Звук перекидки",
+    "wakeLockLabel": "Не выключать экран во время матча",
+    "wakeLockOn": "Экран удерживается включённым.",
+    "wakeLockOff": "Удержание экрана выключено.",
+    "wakeLockPending": "Активируется при возврате на страницу.",
+    "wakeLockUnsupported": "Wake Lock не поддерживается.",
+    "testSoundBtn": "Проверка звука",
+    "resetSetBtn": "Сбросить сет",
+    "newMatchBtn": "Новый матч (0:0)",
+    "confirmNewMatchBtn": "Нажмите ещё раз для сброса",
+    "guideTitle": "Как пользоваться",
+    "guideScoring": "Нажмите **большую пластину**, чтобы добавить +1. **−1** убавит очко; в баскетболе доступны **+2 / +3**. **Сеты** нажимаются вручную.",
+    "guideSides": "**Точка подачи** меняет подающего, **название** можно редактировать. **Смена** меняет стороны и цвета. **Отмена** хранит 50 шагов.",
+    "guideShortcuts": "Клавиши: **A/Q/↑** слева +1 (**Z** −1), **L/P/↓** справа +1 (**M** −1), **S** смена, **U/Ctrl+Z** отмена, **Пробел** подача, **?** помощь, **Ctrl+S** HTML.",
+    "guidePrivacy": "**Локально и офлайн.** Данные хранятся в браузере, тихий звук не используется.",
+    "editTeamTitle": "Имя команды",
+    "cancelBtn": "Отмена",
+    "saveBtn": "Сохранить",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "opensNewTab": "откроется в новой вкладке",
+    "errorFallback": "Ошибка при обновлении табло.",
+    "reloadBtn": "Обновить",
+    "resetAllBtn": "Сбросить",
+    "swappedToast": "Стороны поменяны",
+    "nextSetToast": "Следующий сет готов",
+    "clearedSetToast": "Сет очищен",
+    "newMatchToast": "Новый матч начат",
+    "soundOnToast": "Звук включён",
+    "soundOffToast": "Звук выключен",
+    "copiedScoreToast": "Счёт скопирован",
+    "copiedLinkToast": "Ссылка скопирована",
+    "swapNextSetBtn": "Смена сторон и след. сет",
+    "swapNextSetToast": "Стороны сменены · Следующий сет",
+    "setLockedToast": "Сет завершён — начните следующий или отмените"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appName": "Skor Tabelası",
+    "metaDesc": "Badminton, masa tenisi, voleybol ve basketbol için mekanik yapraklı çevrimdışı skor tabelası.",
+    "defaultTeamA": "Ev Sahibi",
+    "defaultTeamB": "Misafir",
+    "serveShort": "SRV",
+    "serveLabel": "Servis göstergesi",
+    "tapAdd": "Dokun +1",
+    "setsLabel": "SET",
+    "swapBtn": "Değiş",
+    "undoBtn": "Geri Al",
+    "nextSetBtn": "Sonraki Set",
+    "shareResultBtn": "Paylaş",
+    "setPointBadge": "SET SAYISI",
+    "matchPointBadge": "MAÇ SAYISI",
+    "setWinBadge": "SET ALINDI",
+    "matchWinBadge": "KAZANAN",
+    "shareTitle": "Skoru Paylaş",
+    "shareScoreBtn": "Paylaş",
+    "copyTextBtn": "Sonucu Kopyala",
+    "copyLinkBtn": "Bağlantıyı Kopyala",
+    "settingsTitle": "Maç ve Tercihler",
+    "sportLabel": "Spor",
+    "sportBadminton": "Badminton",
+    "sportTableTennis": "Masa Tenisi",
+    "sportVolleyball": "Voleybol",
+    "sportBasketball": "Basketbol",
+    "sportCustom": "Özel",
+    "targetLabel": "Set puanı",
+    "bestOfLabel": "Format",
+    "bestOf1": "1 set",
+    "bestOf3": "3 set",
+    "bestOf5": "5 set",
+    "bestOf7": "7 set",
+    "bestOfFree": "Serbest",
+    "themeLabel": "Tema",
+    "themeLight": "Sıcak Açık",
+    "themeDark": "Salon Koyu",
+    "teamALabel": "Sol/Üst takım",
+    "teamBLabel": "Sağ/Alt takım",
+    "autoServeLabel": "Kurallara göre otomatik servis değişimi",
+    "soundLabel": "Yaprak çevirme sesi",
+    "wakeLockLabel": "Maç boyunca ekranı açık tut",
+    "wakeLockOn": "Ekran açık tutma etkin.",
+    "wakeLockOff": "Ekran açık tutma kapalı.",
+    "wakeLockPending": "Sayfa etkinleşince tekrar denenecek.",
+    "wakeLockUnsupported": "Wake Lock desteklenmiyor.",
+    "testSoundBtn": "Sesi Dene",
+    "resetSetBtn": "Seti Sıfırla",
+    "newMatchBtn": "Yeni Maç (0:0)",
+    "confirmNewMatchBtn": "Sıfırlamak için tekrar dokun",
+    "guideTitle": "Kullanım",
+    "guideScoring": "+1 için **büyük levhaya** dokunun. **−1** düşürür, basketbolda **+2 / +3** vardır. **Set** kutuları elle değiştirilir.",
+    "guideSides": "**Servis noktası** servisi değiştirir, **takım adına** dokunarak düzenleyin. **Değiş** sahaları takas eder. **Geri Al** 50 adım tutar.",
+    "guideShortcuts": "Tuşlar: **A/Q/↑** sol +1 (**Z** −1), **L/P/↓** sağ +1 (**M** −1), **S** değiş, **U/Ctrl+Z** geri al, **Boşluk** servis, **?** yardım, **Ctrl+S** HTML.",
+    "guidePrivacy": "**%100 yerel ve çevrimdışı.** Veri gönderilmez, sessiz ses oynatılmaz.",
+    "editTeamTitle": "Takım Adını Düzenle",
+    "cancelBtn": "İptal",
+    "saveBtn": "Kaydet",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "opensNewTab": "yeni sekmede açılır",
+    "errorFallback": "Tabela güncellenirken hata oluştu.",
+    "reloadBtn": "Yenile",
+    "resetAllBtn": "Sıfırla",
+    "swappedToast": "Sahalar değiştirildi",
+    "nextSetToast": "Sonraki sete geçildi",
+    "clearedSetToast": "Set temizlendi",
+    "newMatchToast": "Yeni maç başladı",
+    "soundOnToast": "Ses açık",
+    "soundOffToast": "Ses kapalı",
+    "copiedScoreToast": "Sonuç kopyalandı",
+    "copiedLinkToast": "Bağlantı kopyalandı",
+    "swapNextSetBtn": "Saha Değiştir ve Sonraki Set",
+    "swapNextSetToast": "Sahalar değişti · Sonraki set",
+    "setLockedToast": "Set bitti — sonraki sete geçin veya geri alın"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appName": "لوحة النتائج القلابة",
+    "metaDesc": "لوحة نتائج ميكانيكية تعمل دون اتصال لكرة الريشة وتنس الطاولة والكرة الطائرة والسلة.",
+    "defaultTeamA": "المضيف",
+    "defaultTeamB": "الضيف",
+    "serveShort": "إرسال",
+    "serveLabel": "مؤشر الإرسال",
+    "tapAdd": "اضغط +1",
+    "setsLabel": "أشواط",
+    "swapBtn": "تبديل",
+    "undoBtn": "تراجع",
+    "nextSetBtn": "الشوط التالي",
+    "shareResultBtn": "مشاركة",
+    "setPointBadge": "نقطة شوط",
+    "matchPointBadge": "نقطة مباراة",
+    "setWinBadge": "فاز بالشوط",
+    "matchWinBadge": "الفائز",
+    "shareTitle": "مشاركة النتيجة والإعدادات",
+    "shareScoreBtn": "مشاركة النتيجة",
+    "copyTextBtn": "نسخ النتيجة",
+    "copyLinkBtn": "نسخ الرابط",
+    "settingsTitle": "المباراة والتفضيلات",
+    "sportLabel": "الرياضة",
+    "sportBadminton": "كرة الريشة",
+    "sportTableTennis": "تنس الطاولة",
+    "sportVolleyball": "الكرة الطائرة",
+    "sportBasketball": "كرة السلة",
+    "sportCustom": "مخصص",
+    "targetLabel": "نقاط الشوط",
+    "bestOfLabel": "الأفضل من",
+    "bestOf1": "شوط واحد",
+    "bestOf3": "3 أشواط",
+    "bestOf5": "5 أشواط",
+    "bestOf7": "7 أشواط",
+    "bestOfFree": "لعب حر",
+    "themeLabel": "المظهر",
+    "themeLight": "دافئ فاتح",
+    "themeDark": "ملعب داكن",
+    "teamALabel": "الفريق الأول",
+    "teamBLabel": "الفريق الثاني",
+    "autoServeLabel": "تبديل الإرسال تلقائياً حسب القواعد",
+    "soundLabel": "صوت التقليب الميكانيكي",
+    "wakeLockLabel": "إبقاء الشاشة مضاءة أثناء المباراة",
+    "wakeLockOn": "ميزة إبقاء الشاشة نشطة.",
+    "wakeLockOff": "الميزة متوقفة.",
+    "wakeLockPending": "سيتم التفعيل عند العودة للصفحة.",
+    "wakeLockUnsupported": "المتصفح لا يدعم Wake Lock.",
+    "testSoundBtn": "تجربة الصوت",
+    "resetSetBtn": "مسح الشوط الحالي",
+    "newMatchBtn": "مباراة جديدة (0:0)",
+    "confirmNewMatchBtn": "اضغط مجدداً للتأكيد",
+    "guideTitle": "طريقة الاستخدام",
+    "guideScoring": "اضغط على **اللوحة الكبيرة** لإضافة +1. استخدم **−1** للإنقاص أو **+2 / +3** في كرة السلة. اضغط على **الأشواط** للتعديل اليدوي.",
+    "guideSides": "اضغط على **نقطة الإرسال** للتبديل وعلى **اسم الفريق** لتغييره. **تبديل** يعكس الجوانب والألوان. **تراجع** يحفظ 50 خطوة.",
+    "guideShortcuts": "لوحة المفاتيح: **A/Q/↑** يسار +1 (**Z** −1)، **L/P/↓** يمين +1 (**M** −1)، **S** تبديل، **U/Ctrl+Z** تراجع، **مسافة** إرسال، **?** مساعدة.",
+    "guidePrivacy": "**محلي بالكامل ودون اتصال.** لا يتم رفع أي بيانات أو تشغيل صوت صامت.",
+    "editTeamTitle": "تعديل اسم الفريق",
+    "cancelBtn": "إلغاء",
+    "saveBtn": "حفظ",
+    "moreApps": "تطبيقات أخرى من TaiOne ↗",
+    "opensNewTab": "يفتح في تبويب جديد",
+    "errorFallback": "حدث خطأ أثناء تحديث اللوحة.",
+    "reloadBtn": "إعادة تحميل",
+    "resetAllBtn": "إعادة ضبط",
+    "swappedToast": "تم تبديل الجوانب",
+    "nextSetToast": "الشوط التالي جاهز",
+    "clearedSetToast": "تم مسح الشوط الحالي",
+    "newMatchToast": "بدأت مباراة جديدة",
+    "soundOnToast": "تم تشغيل الصوت",
+    "soundOffToast": "تم كتم الصوت",
+    "copiedScoreToast": "تم نسخ النتيجة",
+    "copiedLinkToast": "تم نسخ الرابط",
+    "swapNextSetBtn": "تبديل الجهة والشوط التالي",
+    "swapNextSetToast": "تم تبديل الجهة · الشوط التالي",
+    "setLockedToast": "انتهى الشوط — ابدأ التالي أو تراجع"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appName": "फ्लिप स्कोरबोर्ड",
+    "metaDesc": "बैडमिंटन, टेबल टेनिस, वॉलीबॉल और बास्केटबॉल के लिए ऑफ़लाइन मैकेनिकल फ्लिप स्कोरबोर्ड।",
+    "defaultTeamA": "होम",
+    "defaultTeamB": "गेस्ट",
+    "serveShort": "सर्व",
+    "serveLabel": "सर्विस संकेतक",
+    "tapAdd": "टैप +1",
+    "setsLabel": "सेट",
+    "swapBtn": "बदलें",
+    "undoBtn": "पूर्ववत",
+    "nextSetBtn": "अगला सेट",
+    "shareResultBtn": "साझा करें",
+    "setPointBadge": "सेट PT",
+    "matchPointBadge": "मैच PT",
+    "setWinBadge": "सेट जीता",
+    "matchWinBadge": "विजेता",
+    "shareTitle": "स्कोर साझा करें",
+    "shareScoreBtn": "साझा करें",
+    "copyTextBtn": "परिणाम कॉपी करें",
+    "copyLinkBtn": "लिंक कॉपी करें",
+    "settingsTitle": "मैच और प्राथमिकताएँ",
+    "sportLabel": "खेल",
+    "sportBadminton": "बैडमिंटन",
+    "sportTableTennis": "टेबल टेनिस",
+    "sportVolleyball": "वॉलीबॉल",
+    "sportBasketball": "बास्केटबॉल",
+    "sportCustom": "कस्टम",
+    "targetLabel": "प्रति सेट अंक",
+    "bestOfLabel": "प्रारूप",
+    "bestOf1": "1 सेट",
+    "bestOf3": "3 सेट",
+    "bestOf5": "5 सेट",
+    "bestOf7": "7 सेट",
+    "bestOfFree": "फ्री प्ले",
+    "themeLabel": "थीम",
+    "themeLight": "वॉर्म लाइट",
+    "themeDark": "एरीना डार्क",
+    "teamALabel": "बाएँ/ऊपर टीम",
+    "teamBLabel": "दाएँ/नीचे टीम",
+    "autoServeLabel": "नियमों के अनुसार सर्व बदलें",
+    "soundLabel": "फ्लिप आवाज़",
+    "wakeLockLabel": "मैच के दौरान स्क्रीन चालू रखें",
+    "wakeLockOn": "स्क्रीन लॉक रोक सक्रिय है।",
+    "wakeLockOff": "स्क्रीन लॉक रोक बंद है।",
+    "wakeLockPending": "वापस आने पर फिर प्रयास होगा।",
+    "wakeLockUnsupported": "यह ब्राउज़र Wake Lock समर्थन नहीं करता।",
+    "testSoundBtn": "ध्वनि जाँचें",
+    "resetSetBtn": "वर्तमान सेट साफ़ करें",
+    "newMatchBtn": "नया मैच (0:0)",
+    "confirmNewMatchBtn": "पुष्टि करने के लिए फिर दबाएँ",
+    "guideTitle": "उपयोग कैसे करें",
+    "guideScoring": "+1 के लिए **बड़ी प्लेट** टैप करें। **−1** से घटाएँ या बास्केटबॉल में **+2 / +3** चुनें। **सेट** बॉक्स टैप करके बदलें।",
+    "guideSides": "**सर्व डॉट** से सर्व बदलें और **टीम नाम** पर टैप कर नाम बदलें। **बदलें** से साइड पलटें। **पूर्ववत** 50 कदम तक वापस जाता है।",
+    "guideShortcuts": "कीबोर्ड: **A/Q/↑** बायाँ +1 (**Z** −1), **L/P/↓** दायाँ +1 (**M** −1), **S** बदलें, **U/Ctrl+Z** पूर्ववत, **Space** सर्व, **?** मदद।",
+    "guidePrivacy": "**पूरी तरह स्थानीय और ऑफ़लाइन।** कोई डेटा अपलोड नहीं और कोई मूक ऑडियो नहीं।",
+    "editTeamTitle": "टीम का नाम बदलें",
+    "cancelBtn": "रद्द करें",
+    "saveBtn": "सहेजें",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "opensNewTab": "नए टैब में खुलता है",
+    "errorFallback": "स्कोरबोर्ड अपडेट करने में त्रुटि हुई।",
+    "reloadBtn": "रीलोड करें",
+    "resetAllBtn": "रीसेट करें",
+    "swappedToast": "साइड बदल दी गईं",
+    "nextSetToast": "अगला सेट तैयार",
+    "clearedSetToast": "सेट साफ़ किया गया",
+    "newMatchToast": "नया मैच शुरू",
+    "soundOnToast": "ध्वनि चालू",
+    "soundOffToast": "ध्वनि बंद",
+    "copiedScoreToast": "स्कोर कॉपी हुआ",
+    "copiedLinkToast": "लिंक कॉपी हुआ",
+    "swapNextSetBtn": "साइड बदलें और अगला सेट",
+    "swapNextSetToast": "साइड बदली गई · अगला सेट",
+    "setLockedToast": "सेट समाप्त — अगला सेट शुरू करें या पूर्ववत करें"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appName": "ফ্লিপ স্কোরবোর্ড",
+    "metaDesc": "ব্যাডমিন্টন, টেবিল টেনিস, ভলিবল ও বাস্কেটবলের জন্য অফলাইন ফ্লিপ স্কোরবোর্ড।",
+    "defaultTeamA": "হোম",
+    "defaultTeamB": "অতিথি",
+    "serveShort": "সার্ভ",
+    "serveLabel": "সার্ভ নির্দেশক",
+    "tapAdd": "ট্যাপ +1",
+    "setsLabel": "সেট",
+    "swapBtn": "বদল",
+    "undoBtn": "পূর্বাবস্থা",
+    "nextSetBtn": "পরবর্তী সেট",
+    "shareResultBtn": "শেয়ার",
+    "setPointBadge": "সেট PT",
+    "matchPointBadge": "ম্যাচ PT",
+    "setWinBadge": "সেট জয়",
+    "matchWinBadge": "বিজয়ী",
+    "shareTitle": "স্কোর শেয়ার করুন",
+    "shareScoreBtn": "শেয়ার করুন",
+    "copyTextBtn": "ফল কপি করুন",
+    "copyLinkBtn": "লিঙ্ক কপি করুন",
+    "settingsTitle": "ম্যাচ ও পছন্দ",
+    "sportLabel": "খেলা",
+    "sportBadminton": "ব্যাডমিন্টন",
+    "sportTableTennis": "টেবিল টেনিস",
+    "sportVolleyball": "ভলিবল",
+    "sportBasketball": "বাস্কেটবল",
+    "sportCustom": "কাস্টম",
+    "targetLabel": "প্রতি সেটের পয়েন্ট",
+    "bestOfLabel": "ফরম্যাট",
+    "bestOf1": "১ সেট",
+    "bestOf3": "৩ সেট",
+    "bestOf5": "৫ সেট",
+    "bestOf7": "৭ সেট",
+    "bestOfFree": "ফ্রি প্লে",
+    "themeLabel": "থিম",
+    "themeLight": "হালকা উষ্ণ",
+    "themeDark": "অ্যারেনা ডার্ক",
+    "teamALabel": "বাম/উপরের দল",
+    "teamBLabel": "ডান/নিচের দল",
+    "autoServeLabel": "নিয়ম অনুযায়ী সার্ভ বদল",
+    "soundLabel": "ফ্লিপ শব্দ",
+    "wakeLockLabel": "ম্যাচ চলাকালীন স্ক্রিন চালু রাখুন",
+    "wakeLockOn": "স্ক্রিন চালু রাখা সক্রিয়।",
+    "wakeLockOff": "বন্ধ আছে।",
+    "wakeLockPending": "ফিরে এলে আবার চেষ্টা হবে।",
+    "wakeLockUnsupported": "Wake Lock সমর্থিত নয়।",
+    "testSoundBtn": "শব্দ পরীক্ষা",
+    "resetSetBtn": "বর্তমান সেট মুছুন",
+    "newMatchBtn": "নতুন ম্যাচ (0:0)",
+    "confirmNewMatchBtn": "নিশ্চিত করতে আবার চাপুন",
+    "guideTitle": "ব্যবহারবিধি",
+    "guideScoring": "+1 এর জন্য **বড় প্লেটে** ট্যাপ করুন। **−1** দিয়ে কমান, বাস্কেটবলে **+2 / +3** আছে। **সেট** ঘরে ট্যাপ করে পরিবর্তন করুন।",
+    "guideSides": "**সার্ভ বিন্দু** দিয়ে সার্ভ বদলান এবং **দলের নামে** ট্যাপ করে এডিট করুন। **বদল** দিয়ে দিক পরিবর্তন করুন। **পূর্বাবস্থা** ৫০ ধাপ পর্যন্ত।",
+    "guideShortcuts": "কীবোর্ড: **A/Q/↑** বাম +1 (**Z** −1), **L/P/↓** ডান +1 (**M** −1), **S** বদল, **U/Ctrl+Z** পূর্বাবস্থা, **Space** সার্ভ, **?** সাহায্য।",
+    "guidePrivacy": "**১০০% লোকাল ও অফলাইন।** কোনো ডেটা আপলোড হয় না বা নীরব অডিও চলে না।",
+    "editTeamTitle": "দলের নাম পরিবর্তন",
+    "cancelBtn": "বাতিল",
+    "saveBtn": "সংরক্ষণ",
+    "moreApps": "TaiOne এর আরও অ্যাপ ↗",
+    "opensNewTab": "নতুন ট্যাবে খুলবে",
+    "errorFallback": "স্কোরবোর্ড আপডেটে সমস্যা হয়েছে।",
+    "reloadBtn": "রিলোড",
+    "resetAllBtn": "রিসেট",
+    "swappedToast": "দিক বদল হয়েছে",
+    "nextSetToast": "পরবর্তী সেট প্রস্তুত",
+    "clearedSetToast": "সেট মুছে ফেলা হয়েছে",
+    "newMatchToast": "নতুন ম্যাচ শুরু",
+    "soundOnToast": "শব্দ চালু",
+    "soundOffToast": "শব্দ বন্ধ",
+    "copiedScoreToast": "স্কোর কপি হয়েছে",
+    "copiedLinkToast": "লিঙ্ক কপি হয়েছে",
+    "swapNextSetBtn": "পাশ বদল ও পরের সেট",
+    "swapNextSetToast": "পাশ বদলানো হয়েছে · পরের সেট",
+    "setLockedToast": "সেট শেষ — পরের সেট শুরু করুন বা পূর্বাবস্থায় ফিরুন"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appName": "Papan Skor Flip",
+    "metaDesc": "Papan skor mekanik offline untuk bulu tangkis, tenis meja, voli, dan basket.",
+    "defaultTeamA": "Tuan Rumah",
+    "defaultTeamB": "Tamu",
+    "serveShort": "SRV",
+    "serveLabel": "Indikator servis",
+    "tapAdd": "Ketuk +1",
+    "setsLabel": "SET",
+    "swapBtn": "Tukar",
+    "undoBtn": "Urungkan",
+    "nextSetBtn": "Set Berikut",
+    "shareResultBtn": "Bagikan",
+    "setPointBadge": "SET PT",
+    "matchPointBadge": "MATCH PT",
+    "setWinBadge": "MENANG SET",
+    "matchWinBadge": "PEMENANG",
+    "shareTitle": "Bagikan Skor & Setelan",
+    "shareScoreBtn": "Bagikan",
+    "copyTextBtn": "Salin Hasil",
+    "copyLinkBtn": "Salin Tautan",
+    "settingsTitle": "Pertandingan & Preferensi",
+    "sportLabel": "Olahraga",
+    "sportBadminton": "Bulu Tangkis",
+    "sportTableTennis": "Tenis Meja",
+    "sportVolleyball": "Bola Voli",
+    "sportBasketball": "Bola Basket",
+    "sportCustom": "Kustom",
+    "targetLabel": "Poin per set",
+    "bestOfLabel": "Format",
+    "bestOf1": "1 set",
+    "bestOf3": "3 set",
+    "bestOf5": "5 set",
+    "bestOf7": "7 set",
+    "bestOfFree": "Bebas",
+    "themeLabel": "Tema",
+    "themeLight": "Terang Hangat",
+    "themeDark": "Arena Gelap",
+    "teamALabel": "Tim kiri/atas",
+    "teamBLabel": "Tim kanan/bawah",
+    "autoServeLabel": "Putar servis otomatis sesuai aturan",
+    "soundLabel": "Suara flip tajam",
+    "wakeLockLabel": "Biarkan layar tetap menyala saat bertanding",
+    "wakeLockOn": "Wake Lock aktif.",
+    "wakeLockOff": "Wake Lock mati.",
+    "wakeLockPending": "Akan dicoba kembali saat aktif.",
+    "wakeLockUnsupported": "Wake Lock tidak didukung.",
+    "testSoundBtn": "Tes Suara",
+    "resetSetBtn": "Hapus Set Ini",
+    "newMatchBtn": "Laga Baru (0:0)",
+    "confirmNewMatchBtn": "Ketuk lagi untuk reset",
+    "guideTitle": "Cara Pakai",
+    "guideScoring": "Ketuk **pelat besar** untuk +1. Gunakan **−1** untuk mengurangi atau **+2 / +3** di mode basket. Ketuk **set** untuk ubah manual.",
+    "guideSides": "Ketuk **titik servis** untuk pindah servis dan **nama tim** untuk mengubah nama. **Tukar** membalik posisi dan warna. **Urungkan** hingga 50 langkah.",
+    "guideShortcuts": "Keyboard: **A/Q/↑** kiri +1 (**Z** −1), **L/P/↓** kanan +1 (**M** −1), **S** tukar, **U/Ctrl+Z** batal, **Spasi** servis, **?** bantuan.",
+    "guidePrivacy": "**100% lokal & offline.** Tidak mengunggah data dan tanpa audio senyap.",
+    "editTeamTitle": "Ubah Nama Tim",
+    "cancelBtn": "Batal",
+    "saveBtn": "Simpan",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "opensNewTab": "membuka tab baru",
+    "errorFallback": "Terjadi kesalahan saat memperbarui papan.",
+    "reloadBtn": "Muat ulang",
+    "resetAllBtn": "Reset data",
+    "swappedToast": "Sisi ditukar",
+    "nextSetToast": "Siap untuk set berikutnya",
+    "clearedSetToast": "Set saat ini dibersihkan",
+    "newMatchToast": "Pertandingan baru dimulai",
+    "soundOnToast": "Suara aktif",
+    "soundOffToast": "Suara mati",
+    "copiedScoreToast": "Skor disalin",
+    "copiedLinkToast": "Tautan disalin",
+    "swapNextSetBtn": "Tukar Sisi & Set Berikutnya",
+    "swapNextSetToast": "Sisi ditukar · Set berikutnya",
+    "setLockedToast": "Set selesai — mulai set berikutnya atau batalkan"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appName": "Bảng điểm lật",
+    "metaDesc": "Bảng điểm lật cơ học ngoại tuyến cho cầu lông, bóng bàn, bóng chuyền và bóng rổ.",
+    "defaultTeamA": "Chủ nhà",
+    "defaultTeamB": "Khách",
+    "serveShort": "GIAO",
+    "serveLabel": "Quyền giao bóng",
+    "tapAdd": "Chạm +1",
+    "setsLabel": "HIỆP",
+    "swapBtn": "Đổi sân",
+    "undoBtn": "Hoàn tác",
+    "nextSetBtn": "Hiệp tiếp",
+    "shareResultBtn": "Chia sẻ",
+    "setPointBadge": "ĐIỂM HIỆP",
+    "matchPointBadge": "ĐIỂM TRẬN",
+    "setWinBadge": "THẮNG HIỆP",
+    "matchWinBadge": "CHIẾN THẮNG",
+    "shareTitle": "Chia sẻ tỷ số & cài đặt",
+    "shareScoreBtn": "Chia sẻ",
+    "copyTextBtn": "Chép kết quả",
+    "copyLinkBtn": "Chép liên kết",
+    "settingsTitle": "Trận đấu & Tùy chọn",
+    "sportLabel": "Môn thể thao",
+    "sportBadminton": "Cầu lông",
+    "sportTableTennis": "Bóng bàn",
+    "sportVolleyball": "Bóng chuyền",
+    "sportBasketball": "Bóng rổ",
+    "sportCustom": "Tùy chỉnh",
+    "targetLabel": "Điểm mỗi hiệp",
+    "bestOfLabel": "Thể thức",
+    "bestOf1": "1 hiệp",
+    "bestOf3": "3 hiệp",
+    "bestOf5": "5 hiệp",
+    "bestOf7": "7 hiệp",
+    "bestOfFree": "Tự do",
+    "themeLabel": "Giao diện",
+    "themeLight": "Sáng ấm",
+    "themeDark": "Sân tối",
+    "teamALabel": "Đội trái/trên",
+    "teamBLabel": "Đội phải/dưới",
+    "autoServeLabel": "Tự đổi giao bóng theo luật",
+    "soundLabel": "Âm lật bảng giòn",
+    "wakeLockLabel": "Giữ màn hình luôn sáng khi thi đấu",
+    "wakeLockOn": "Giữ sáng màn hình đang bật.",
+    "wakeLockOff": "Giữ sáng màn hình đã tắt.",
+    "wakeLockPending": "Sẽ kích hoạt khi quay lại trang.",
+    "wakeLockUnsupported": "Trình duyệt không hỗ trợ Wake Lock.",
+    "testSoundBtn": "Thử âm",
+    "resetSetBtn": "Xóa hiệp hiện tại",
+    "newMatchBtn": "Trận mới (0:0)",
+    "confirmNewMatchBtn": "Chạm lần nữa để đặt lại",
+    "guideTitle": "Cách dùng",
+    "guideScoring": "Chạm **tấm bảng lớn** để cộng +1. Dùng **−1** để trừ hoặc **+2 / +3** ở chế độ bóng rổ. Chạm **ô hiệp** để chỉnh tay.",
+    "guideSides": "Chạm **chấm giao bóng** để đổi lượt giao và **tên đội** để sửa tên. **Đổi sân** hoán đổi cả màu và điểm. **Hoàn tác** lưu 50 bước.",
+    "guideShortcuts": "Phím tắt: **A/Q/↑** trái +1 (**Z** −1), **L/P/↓** phải +1 (**M** −1), **S** đổi sân, **U/Ctrl+Z** hoàn tác, **Space** giao bóng, **?** trợ giúp.",
+    "guidePrivacy": "**100% cục bộ & ngoại tuyến.** Không gửi dữ liệu và không phát âm thanh im lặng.",
+    "editTeamTitle": "Sửa tên đội",
+    "cancelBtn": "Hủy",
+    "saveBtn": "Lưu",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "opensNewTab": "mở trong thẻ mới",
+    "errorFallback": "Có lỗi khi cập nhật bảng điểm.",
+    "reloadBtn": "Tải lại",
+    "resetAllBtn": "Đặt lại",
+    "swappedToast": "Đã đổi sân",
+    "nextSetToast": "Sẵn sàng cho hiệp mới",
+    "clearedSetToast": "Đã xóa hiệp hiện tại",
+    "newMatchToast": "Đã bắt đầu trận mới",
+    "soundOnToast": "Đã bật âm",
+    "soundOffToast": "Đã tắt âm",
+    "copiedScoreToast": "Đã sao chép kết quả",
+    "copiedLinkToast": "Đã sao chép liên kết",
+    "swapNextSetBtn": "Đổi sân & sang séc mới",
+    "swapNextSetToast": "Đã đổi sân · Séc tiếp theo",
+    "setLockedToast": "Đã kết thúc séc — mở séc mới hoặc hoàn tác"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appName": "ป้ายคะแนนแบบพลิก",
+    "metaDesc": "ป้ายคะแนนออฟไลน์แบบพลิกแผ่นพร้อมเสียงคมชัดสำหรับแบดมินตัน ปิงปอง วอลเลย์บอล และบาสเกตบอล",
+    "defaultTeamA": "เจ้าบ้าน",
+    "defaultTeamB": "ทีมเยือน",
+    "serveShort": "เสิร์ฟ",
+    "serveLabel": "ตัวชี้การเสิร์ฟ",
+    "tapAdd": "แตะ +1",
+    "setsLabel": "เซต",
+    "swapBtn": "สลับข้าง",
+    "undoBtn": "ย้อนกลับ",
+    "nextSetBtn": "เซตถัดไป",
+    "shareResultBtn": "แชร์ผล",
+    "setPointBadge": "เซต PT",
+    "matchPointBadge": "แมตช์ PT",
+    "setWinBadge": "ชนะเซต",
+    "matchWinBadge": "ผู้ชนะ",
+    "shareTitle": "แชร์คะแนนและการตั้งค่า",
+    "shareScoreBtn": "แชร์คะแนน",
+    "copyTextBtn": "คัดลอกผล",
+    "copyLinkBtn": "คัดลอกลิงก์",
+    "settingsTitle": "การแข่งขันและการตั้งค่า",
+    "sportLabel": "ชนิดกีฬา",
+    "sportBadminton": "แบดมินตัน",
+    "sportTableTennis": "เทเบิลเทนนิส",
+    "sportVolleyball": "วอลเลย์บอล",
+    "sportBasketball": "บาสเกตบอล",
+    "sportCustom": "กำหนดเอง",
+    "targetLabel": "คะแนนต่อเซต",
+    "bestOfLabel": "รูปแบบ",
+    "bestOf1": "1 เซต",
+    "bestOf3": "3 เซต",
+    "bestOf5": "5 เซต",
+    "bestOf7": "7 เซต",
+    "bestOfFree": "อิสระ",
+    "themeLabel": "ธีม",
+    "themeLight": "สว่างอบอุ่น",
+    "themeDark": "สนามมืด",
+    "teamALabel": "ทีมซ้าย/บน",
+    "teamBLabel": "ทีมขวา/ล่าง",
+    "autoServeLabel": "สลับสิทธิ์เสิร์ฟอัตโนมัติตามกติกา",
+    "soundLabel": "เสียงพลิกป้าย",
+    "wakeLockLabel": "เปิดหน้าจอค้างไว้ระหว่างแข่งขัน",
+    "wakeLockOn": "เปิดใช้การกันหน้าจอดับแล้ว",
+    "wakeLockOff": "ปิดการกันหน้าจอดับแล้ว",
+    "wakeLockPending": "จะลองเปิดอีกครั้งเมื่อกลับมาหน้านี้",
+    "wakeLockUnsupported": "เบราว์เซอร์ไม่รองรับ Wake Lock",
+    "testSoundBtn": "ทดสอบเสียง",
+    "resetSetBtn": "ล้างเซตปัจจุบัน",
+    "newMatchBtn": "เริ่มแมตช์ใหม่ (0:0)",
+    "confirmNewMatchBtn": "แตะอีกครั้งเพื่อยืนยัน",
+    "guideTitle": "วิธีใช้",
+    "guideScoring": "แตะ**แผ่นคะแนนใหญ่**เพื่อเพิ่ม +1 ใช้ **−1** เพื่อลด หรือ **+2 / +3** ในโหมดบาสเกตบอล แตะ**ช่องเซต**เพื่อปรับเอง",
+    "guideSides": "แตะ**จุดเสิร์ฟ**เพื่อสลับผู้เสิร์ฟ แตะ**ชื่อทีม**เพื่อเปลี่ยนชื่อ **สลับข้าง** จะสลับฝั่งและสีทั้งหมด **ย้อนกลับ** ได้ 50 ขั้น",
+    "guideShortcuts": "คีย์บอร์ด: **A/Q/↑** ซ้าย +1 (**Z** −1), **L/P/↓** ขวา +1 (**M** −1), **S** สลับข้าง, **U/Ctrl+Z** ย้อนกลับ, **Space** เสิร์ฟ, **?** ช่วยเหลือ",
+    "guidePrivacy": "**ทำงานในเครื่องและออฟไลน์ 100%** ไม่ส่งข้อมูลและไม่เปิดเสียงเงียบ",
+    "editTeamTitle": "แก้ไขชื่อทีม",
+    "cancelBtn": "ยกเลิก",
+    "saveBtn": "บันทึก",
+    "moreApps": "แอปอื่นๆ ของ TaiOne ↗",
+    "opensNewTab": "เปิดในแท็บใหม่",
+    "errorFallback": "เกิดข้อผิดพลาดในการอัปเดตป้ายคะแนน",
+    "reloadBtn": "โหลดใหม่",
+    "resetAllBtn": "รีเซ็ตข้อมูล",
+    "swappedToast": "สลับฝั่งเรียบร้อย",
+    "nextSetToast": "พร้อมสำหรับเซตถัดไป",
+    "clearedSetToast": "ล้างเซตปัจจุบันแล้ว",
+    "newMatchToast": "เริ่มแมตช์ใหม่แล้ว",
+    "soundOnToast": "เปิดเสียงแล้ว",
+    "soundOffToast": "ปิดเสียงแล้ว",
+    "copiedScoreToast": "คัดลอกคะแนนแล้ว",
+    "copiedLinkToast": "คัดลอกลิงก์แล้ว",
+    "swapNextSetBtn": "สลับฝั่งและเซตถัดไป",
+    "swapNextSetToast": "สลับฝั่งแล้ว · เซตถัดไป",
+    "setLockedToast": "จบเซตแล้ว — เริ่มเซตถัดไปหรือย้อนกลับ"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure Web Audio synthesizer for crisp mechanical split-flap clicks.
+// Only plays in direct response to user gestures; never emits silent keep-alive audio.
+const FlipSound = (() => {
+  let ctx = null;
+  let noiseBuf = null;
+  let enabled = true;
+
+  function ensureContext() {
+    if (!enabled) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) {
+      try {
+        ctx = new AudioCtx();
+      } catch {
+        return null;
+      }
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    if (!noiseBuf && ctx) {
+      try {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * 0.08));
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          // Fast-decay white noise seed for crisp paper/plastic flap snap
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+        }
+      } catch {
+        noiseBuf = null;
+      }
+    }
+    return ctx;
+  }
+
+  function triggerNoise(ac, start, duration, freq, q, gainPeak) {
+    if (!noiseBuf) return;
+    const noiseNode = ac.createBufferSource();
+    noiseNode.buffer = noiseBuf;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(freq, start);
+    filter.Q.setValueAtTime(q, start);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(gainPeak, start + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    noiseNode.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    noiseNode.start(start);
+    noiseNode.stop(start + duration + 0.01);
+  }
+
+  function triggerThump(ac, start, startFreq, endFreq, duration, gainPeak) {
+    const osc = ac.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(startFreq, start);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, start + duration);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(gainPeak, start + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.01);
+  }
+
+  function setEnabled(next) {
+    enabled = Boolean(next);
+    if (!enabled && ctx && ctx.state === 'running') {
+      ctx.suspend().catch(() => {});
+    }
+  }
+
+  // Forward crisp split-flap "ka-pak" sound
+  function playFlip(direction = 1) {
+    const ac = ensureContext();
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      if (direction >= 0) {
+        // Initial latch release tick
+        triggerNoise(ac, now, 0.018, 2800, 2.2, 0.16);
+        // Gravity landing "pak" against bottom stop
+        triggerNoise(ac, now + 0.036, 0.032, 1650, 1.4, 0.34);
+        triggerThump(ac, now + 0.036, 260, 88, 0.042, 0.19);
+      } else {
+        // Softer reverse flick
+        triggerNoise(ac, now, 0.024, 1150, 1.6, 0.22);
+        triggerThump(ac, now, 180, 78, 0.036, 0.12);
+      }
+    } catch { /* Silent fallback if audio playback fails */ }
+  }
+
+  function playSwap() {
+    const ac = ensureContext();
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      triggerNoise(ac, now, 0.024, 1900, 1.6, 0.2);
+      triggerNoise(ac, now + 0.055, 0.028, 1500, 1.4, 0.24);
+      triggerThump(ac, now + 0.055, 220, 95, 0.04, 0.13);
+    } catch {}
+  }
+
+  function playSetWin() {
+    const ac = ensureContext();
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      triggerNoise(ac, now, 0.028, 2100, 1.8, 0.24);
+      triggerThump(ac, now, 523.25, 523.25, 0.09, 0.11);
+      triggerThump(ac, now + 0.095, 659.25, 659.25, 0.13, 0.12);
+    } catch {}
+  }
+
+  function suspend() {
+    if (ctx && ctx.state === 'running') {
+      ctx.suspend().catch(() => {});
+    }
+  }
+
+  function close() {
+    if (ctx) {
+      const old = ctx;
+      ctx = null;
+      noiseBuf = null;
+      old.close().catch(() => {});
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', close);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) suspend();
+    });
+  }
+
+  return { setEnabled, playFlip, playSwap, playSetWin, suspend, close };
+})();
+</script>
+<script>
+'use strict';
+
+const STORAGE_KEY = 'flip-score:state:v1';
+const LANG_KEY = 'flip-score:lang';
+const SCHEMA_VERSION = 1;
+const MAX_UNDO = 50;
+const MAX_SCORE = 199;
+const MAX_SETS = 9;
+
+const SPORTS = {
+  badminton: { target: 21, cap: 30, winBy: 2, bestOf: 3, autoServe: true, serveMode: 'rally', deciderTarget: 21 },
+  tabletennis: { target: 11, cap: 0, winBy: 2, bestOf: 5, autoServe: true, serveMode: 'tt', deciderTarget: 11 },
+  volleyball: { target: 25, cap: 0, winBy: 2, bestOf: 5, autoServe: true, serveMode: 'rally', deciderTarget: 15 },
+  basketball: { target: 0, cap: 0, winBy: 1, bestOf: 0, autoServe: false, serveMode: 'manual', deciderTarget: 0 },
+  custom: { target: 15, cap: 0, winBy: 2, bestOf: 3, autoServe: false, serveMode: 'manual', deciderTarget: 15 }
+};
+
+function defaultState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    sport: 'badminton',
+    target: 21,
+    bestOf: 3,
+    autoServe: true,
+    sound: true,
+    wakeLock: true,
+    theme: 'light',
+    sides: [
+      { id: 0, name: '', colorSlot: 0, score: 0, sets: 0 },
+      { id: 1, name: '', colorSlot: 1, score: 0, sets: 0 }
+    ],
+    serve: 0, // visual side index: 0 = left/top, 1 = right/bottom
+    lastServeStart: 0,
+    setHistory: [] // [[leftScore, rightScore], ...] aligned with visual sides[0], sides[1]
+  };
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.trunc(n)));
+}
+
+function sanitizeName(val) {
+  if (typeof val !== 'string') return '';
+  return val.replace(/[\x00-\x1f<>]/g, '').trim().slice(0, 24);
+}
+
+function normalizeState(raw) {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  const sport = Object.hasOwn(SPORTS, raw.sport) ? raw.sport : base.sport;
+  const rule = SPORTS[sport];
+  const sidesRaw = Array.isArray(raw.sides) && raw.sides.length === 2 ? raw.sides : base.sides;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    sport,
+    target: clampInt(raw.target, 0, MAX_SCORE, rule.target),
+    bestOf: [0, 1, 3, 5, 7].includes(Number(raw.bestOf)) ? Number(raw.bestOf) : rule.bestOf,
+    autoServe: typeof raw.autoServe === 'boolean' ? raw.autoServe : rule.autoServe,
+    sound: typeof raw.sound === 'boolean' ? raw.sound : true,
+    wakeLock: typeof raw.wakeLock === 'boolean' ? raw.wakeLock : true,
+    theme: raw.theme === 'dark' ? 'dark' : 'light',
+    sides: sidesRaw.map((s, idx) => ({
+      id: s && s.id === 1 ? 1 : s && s.id === 0 ? 0 : idx,
+      name: sanitizeName(s?.name),
+      colorSlot: s && s.colorSlot === 1 ? 1 : s && s.colorSlot === 0 ? 0 : idx,
+      score: clampInt(s?.score, 0, MAX_SCORE, 0),
+      sets: clampInt(s?.sets, 0, MAX_SETS, 0)
+    })),
+    serve: raw.serve === 1 ? 1 : 0,
+    lastServeStart: raw.lastServeStart === 1 ? 1 : 0,
+    setHistory: Array.isArray(raw.setHistory)
+      ? raw.setHistory
+          .filter(pair => Array.isArray(pair) && pair.length === 2)
+          .slice(0, MAX_SETS * 2)
+          .map(pair => [clampInt(pair[0], 0, MAX_SCORE, 0), clampInt(pair[1], 0, MAX_SCORE, 0)])
+      : []
+  };
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('archive:flip-score:v002:' + STORAGE_KEY);
+    if (!saved) return defaultState();
+    return normalizeState(JSON.parse(saved));
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:flip-score:v002:' + STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or private browsing failures gracefully.
+  }
+}
+
+function cloneSnapshot() {
+  return {
+    sport: state.sport,
+    target: state.target,
+    bestOf: state.bestOf,
+    autoServe: state.autoServe,
+    sides: state.sides.map(s => ({ ...s })),
+    serve: state.serve,
+    lastServeStart: state.lastServeStart,
+    setHistory: state.setHistory.map(pair => [pair[0], pair[1]])
+  };
+}
+
+function pushUndo() {
+  undoStack.push(cloneSnapshot());
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+}
+
+// Parse non-sensitive share parameters from URL hash (#sport=badminton&t=21&bo=3&a=...&b=...)
+function applyHashParams() {
+  if (typeof location === 'undefined' || !location.hash || location.hash.length < 2) return;
+  try {
+    const params = new URLSearchParams(location.hash.slice(1));
+    let changed = false;
+    const sport = params.get('sport');
+    if (sport && Object.hasOwn(SPORTS, sport)) {
+      const rule = SPORTS[sport];
+      state.sport = sport;
+      state.target = rule.target;
+      state.bestOf = rule.bestOf;
+      state.autoServe = rule.autoServe;
+      changed = true;
+    }
+    if (params.has('t')) {
+      state.target = clampInt(params.get('t'), 0, MAX_SCORE, state.target);
+      changed = true;
+    }
+    if (params.has('bo')) {
+      const bo = Number(params.get('bo'));
+      if ([0, 1, 3, 5, 7].includes(bo)) {
+        state.bestOf = bo;
+        changed = true;
+      }
+    }
+    if (params.has('a')) {
+      state.sides[0].name = sanitizeName(params.get('a'));
+      changed = true;
+    }
+    if (params.has('b')) {
+      state.sides[1].name = sanitizeName(params.get('b'));
+      changed = true;
+    }
+    if (changed) {
+      // Clear hash params so reload does not reapply stale values over saved match progress.
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  } catch {
+    // Ignore malformed URL hash.
+  }
+}
+
+let state = loadState();
+applyHashParams();
+const undoStack = [];
+let editingSide = 0;
+let toastTimer = null;
+let confirmResetArmed = false;
+let confirmResetTimer = null;
+let wakeLockSentinel = null;
+let wakeLockSupported = typeof navigator !== 'undefined' && Boolean(navigator.wakeLock?.request);
+
+// Used by site.js to prevent reloading an installed app mid-match.
+function isMatchClean() {
+  return state.sides[0].score === 0 &&
+    state.sides[1].score === 0 &&
+    state.sides[0].sets === 0 &&
+    state.sides[1].sets === 0 &&
+    state.setHistory.length === 0 &&
+    undoStack.length === 0;
+}
+
+// Language resolution (per languages.md: URL ?lang -> saved -> primary browser lang -> en)
+let activeLang = 'en';
+function resolveLanguage() {
+  try {
+    const param = new URLSearchParams(location.search).get('lang');
+    const urlLang = param ? matchLanguage(param) : null;
+    if (urlLang) return urlLang;
+  } catch {}
+  try {
+    const stored = localStorage.getItem('archive:flip-score:v002:' + LANG_KEY);
+    if (stored) {
+      const matched = matchLanguage(stored);
+      if (matched) return matched;
+    }
+  } catch {}
+  return detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key) {
+  return messages[activeLang]?.[key] ?? messages.en[key] ?? key;
+}
+
+function formatTeamName(sideIdx) {
+  const s = state.sides[sideIdx];
+  if (s.name) return s.name;
+  return s.id === 0 ? t('defaultTeamA') : t('defaultTeamB');
+}
+
+function effectiveTarget() {
+  const rule = SPORTS[state.sport];
+  if (state.sport === 'volleyball' && state.bestOf > 0) {
+    const setsNeeded = Math.ceil(state.bestOf / 2);
+    if (state.sides[0].sets === setsNeeded - 1 && state.sides[1].sets === setsNeeded - 1 && state.target === 25) {
+      return rule.deciderTarget;
+    }
+  }
+  return state.target;
+}
+
+function setsToWin() {
+  return state.bestOf > 0 ? Math.ceil(state.bestOf / 2) : 0;
+}
+
+function evaluateSetStatus() {
+  const a = state.sides[0].score;
+  const b = state.sides[1].score;
+  const target = effectiveTarget();
+  const rule = SPORTS[state.sport];
+  const need = setsToWin();
+  const matchWinner = need > 0
+    ? (state.sides[0].sets >= need ? 0 : state.sides[1].sets >= need ? 1 : -1)
+    : -1;
+  if (matchWinner !== -1) {
+    return { kind: 'matchWin', side: matchWinner };
+  }
+  if (target <= 0) {
+    return { kind: 'none', side: -1 };
+  }
+  const winBy = rule.winBy;
+  const cap = (state.sport === 'badminton' && target === rule.target) ? rule.cap : 0;
+  const wonByScore = s => {
+    const mine = s === 0 ? a : b;
+    const opp = s === 0 ? b : a;
+    if (cap > 0 && mine >= cap && mine > opp) return true;
+    return mine >= target && mine - opp >= winBy;
+  };
+  if (wonByScore(0)) return { kind: 'setWin', side: 0 };
+  if (wonByScore(1)) return { kind: 'setWin', side: 1 };
+
+  const isPointFor = s => {
+    const mine = s === 0 ? a : b;
+    const opp = s === 0 ? b : a;
+    const next = mine + 1;
+    if (cap > 0 && next >= cap && next > opp) return true;
+    return next >= target && next - opp >= winBy;
+  };
+  if (isPointFor(0)) {
+    const isMatch = need > 0 && state.sides[0].sets === need - 1;
+    return { kind: isMatch ? 'matchPoint' : 'setPoint', side: 0 };
+  }
+  if (isPointFor(1)) {
+    const isMatch = need > 0 && state.sides[1].sets === need - 1;
+    return { kind: isMatch ? 'matchPoint' : 'setPoint', side: 1 };
+  }
+  return { kind: 'none', side: -1 };
+}
+
+function triggerHaptic() {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
+  } catch {
+    // Ignore devices without vibration support.
+  }
+}
+
+function showToast(text) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  if (typeof el.showPopover === 'function') {
+    try { el.showPopover(); } catch {}
+  }
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (typeof el.hidePopover === 'function') {
+      try { el.hidePopover(); } catch {}
+    }
+    el.hidden = true;
+  }, 1800);
+}
+
+// Format score with zero-padded two digits (or natural 3 digits >= 100)
+function formatScore(value) {
+  return value < 10 ? '0' + value : String(value);
+}
+
+// Split-flap DOM animation controller
+const flapState = [
+  { shown: state.sides[0].score, timer: null },
+  { shown: state.sides[1].score, timer: null }
+];
+
+function setFlapText(unit, selector, text) {
+  const el = unit.querySelector(selector + ' .flap-glyph');
+  if (el) el.textContent = text;
+}
+
+function syncFlapDigitsAttr() {
+  const useThree = state.sport === 'basketball' || state.sides[0].score >= 100 || state.sides[1].score >= 100;
+  for (const id of ['flapA', 'flapB']) {
+    const unit = document.getElementById(id);
+    if (unit) unit.dataset.digits = useThree ? '3' : '2';
+  }
+}
+
+function updateFlap(sideIdx, newValue, animate = true, forcedDir = null) {
+  const unit = document.getElementById(sideIdx === 0 ? 'flapA' : 'flapB');
+  if (!unit) return;
+  const fs = flapState[sideIdx];
+  const oldValue = fs.shown;
+  const oldText = formatScore(oldValue);
+  const newText = formatScore(newValue);
+
+  if (fs.timer) {
+    clearTimeout(fs.timer);
+    fs.timer = null;
+  }
+
+  unit.classList.remove('is-flip-fwd', 'is-flip-back');
+  fs.shown = newValue;
+
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!animate || reduced || oldValue === newValue) {
+    setFlapText(unit, '.flap-static-top', newText);
+    setFlapText(unit, '.flap-static-bottom', newText);
+    setFlapText(unit, '.flap-leaf-top', newText);
+    setFlapText(unit, '.flap-leaf-bottom', newText);
+    return;
+  }
+
+  const dir = forcedDir !== null ? forcedDir : (newValue > oldValue ? 1 : -1);
+  if (dir >= 0) {
+    setFlapText(unit, '.flap-static-top', newText);
+    setFlapText(unit, '.flap-static-bottom', oldText);
+    setFlapText(unit, '.flap-leaf-top', oldText);
+    setFlapText(unit, '.flap-leaf-bottom', newText);
+  } else {
+    setFlapText(unit, '.flap-static-top', oldText);
+    setFlapText(unit, '.flap-static-bottom', newText);
+    setFlapText(unit, '.flap-leaf-top', newText);
+    setFlapText(unit, '.flap-leaf-bottom', oldText);
+  }
+  // Force clean reflow so rapid repeated taps restart CSS gravity animation smoothly.
+  void unit.offsetWidth;
+  unit.classList.add(dir >= 0 ? 'is-flip-fwd' : 'is-flip-back');
+  fs.timer = setTimeout(() => {
+    unit.classList.remove('is-flip-fwd', 'is-flip-back');
+    setFlapText(unit, '.flap-static-top', newText);
+    setFlapText(unit, '.flap-static-bottom', newText);
+    fs.timer = null;
+  }, 360);
+}
+
+function sportDisplayName(code) {
+  const map = {
+    badminton: 'sportBadminton',
+    tabletennis: 'sportTableTennis',
+    volleyball: 'sportVolleyball',
+    basketball: 'sportBasketball',
+    custom: 'sportCustom'
+  };
+  return t(map[code] || 'sportCustom');
+}
+
+function updateWakeLockStatus() {
+  const el = document.getElementById('wakeLockStatus');
+  if (!el) return;
+  if (!wakeLockSupported) {
+    el.textContent = t('wakeLockUnsupported');
+  } else if (!state.wakeLock) {
+    el.textContent = t('wakeLockOff');
+  } else if (wakeLockSentinel) {
+    el.textContent = t('wakeLockOn');
+  } else {
+    el.textContent = t('wakeLockPending');
+  }
+}
+
+async function syncWakeLock() {
+  if (!wakeLockSupported) {
+    updateWakeLockStatus();
+    return;
+  }
+  if (!state.wakeLock || document.hidden) {
+    if (wakeLockSentinel) {
+      const old = wakeLockSentinel;
+      wakeLockSentinel = null;
+      await old.release().catch(() => {});
+    }
+    updateWakeLockStatus();
+    return;
+  }
+  if (wakeLockSentinel) {
+    updateWakeLockStatus();
+    return;
+  }
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+    sentinel.addEventListener('release', () => {
+      if (wakeLockSentinel === sentinel) {
+        wakeLockSentinel = null;
+        updateWakeLockStatus();
+      }
+    });
+    wakeLockSentinel = sentinel;
+  } catch {
+    wakeLockSentinel = null;
+  }
+  updateWakeLockStatus();
+}
+
+function render(animate = false, flipDirs = null) {
+  document.documentElement.dataset.theme = state.theme;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.content = state.theme === 'dark' ? '#121416' : '#eae6de';
+
+  // Sound toggle sync
+  const soundTop = document.getElementById('soundToggleTop');
+  const soundChk = document.getElementById('soundToggle');
+  if (soundTop) soundTop.setAttribute('aria-pressed', String(state.sound));
+  if (soundChk) soundChk.checked = state.sound;
+  if (typeof FlipSound !== 'undefined') FlipSound.setEnabled(state.sound);
+
+  // Team names & stripes
+  for (let i = 0; i < 2; i++) {
+    const suffix = i === 0 ? 'A' : 'B';
+    const nameEl = document.getElementById('teamName' + suffix);
+    const stripeEl = document.getElementById('stripe' + suffix);
+    const serveBtn = document.getElementById('serveBtn' + suffix);
+    const setNum = document.getElementById('setNum' + suffix);
+    const bball = document.getElementById('bballPts' + suffix);
+    const flapBtn = document.getElementById('flapBtn' + suffix);
+    const teamLabel = formatTeamName(i);
+    if (nameEl) nameEl.textContent = teamLabel;
+    if (stripeEl) stripeEl.classList.toggle('is-b', state.sides[i].colorSlot === 1);
+    if (serveBtn) {
+      serveBtn.setAttribute('aria-pressed', String(state.serve === i));
+      serveBtn.setAttribute('aria-label', teamLabel + ' — ' + t('serveLabel'));
+    }
+    if (setNum) setNum.textContent = String(state.sides[i].sets);
+    if (bball) bball.hidden = state.sport !== 'basketball';
+    if (flapBtn) flapBtn.setAttribute('aria-label', teamLabel + ' +1');
+  }
+
+  syncFlapDigitsAttr();
+  updateFlap(0, state.sides[0].score, animate, flipDirs ? flipDirs[0] : null);
+  updateFlap(1, state.sides[1].score, animate, flipDirs ? flipDirs[1] : null);
+
+  // Badge & status pills
+  const badge = document.getElementById('sportBadge');
+  if (badge) {
+    const target = effectiveTarget();
+    badge.textContent = target > 0
+      ? `${sportDisplayName(state.sport)} · ${target}`
+      : sportDisplayName(state.sport);
+  }
+
+  const evalStatus = evaluateSetStatus();
+  const pillA = document.getElementById('statusPillA');
+  const pillB = document.getElementById('statusPillB');
+  for (const [idx, pill] of [[0, pillA], [1, pillB]]) {
+    if (!pill) continue;
+    if (evalStatus.side === idx && evalStatus.kind !== 'none') {
+      pill.hidden = false;
+      pill.classList.toggle('is-b', state.sides[idx].colorSlot === 1);
+      pill.classList.toggle('is-win', evalStatus.kind === 'setWin' || evalStatus.kind === 'matchWin');
+      pill.textContent = t(evalStatus.kind + 'Badge');
+    } else {
+      pill.hidden = true;
+    }
+  }
+
+  const boardEl = document.querySelector('.board');
+  if (boardEl) {
+    const started = state.sides[0].score > 0 || state.sides[1].score > 0 ||
+      state.sides[0].sets > 0 || state.sides[1].sets > 0 || state.setHistory.length > 0;
+    boardEl.dataset.started = started ? 'true' : 'false';
+  }
+
+  const historyEl = document.getElementById('setHistory');
+  if (historyEl) {
+    if (state.setHistory.length > 0) {
+      historyEl.hidden = false;
+      historyEl.textContent = state.setHistory.map(pair => `${pair[0]}-${pair[1]}`).join(' · ');
+    } else {
+      historyEl.hidden = true;
+      historyEl.textContent = '';
+    }
+  }
+
+  const nextSetActions = document.getElementById('nextSetActions');
+  const shareWinBtn = document.getElementById('shareWinBtn');
+  if (nextSetActions) {
+    nextSetActions.hidden = evalStatus.kind !== 'setWin';
+  }
+  if (shareWinBtn) {
+    shareWinBtn.hidden = evalStatus.kind !== 'matchWin';
+  }
+
+  const undoBtn = document.getElementById('undoBtn');
+  if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+
+  // Sync settings form fields
+  const sportSel = document.getElementById('sportSelect');
+  const targetIn = document.getElementById('targetScoreInput');
+  const boSel = document.getElementById('bestOfSelect');
+  const autoServeChk = document.getElementById('autoServeToggle');
+  const wakeChk = document.getElementById('wakeLockToggle');
+  const themeSel = document.getElementById('themeSelect');
+  if (sportSel) sportSel.value = state.sport;
+  if (targetIn && document.activeElement !== targetIn) targetIn.value = String(state.target);
+  if (boSel) boSel.value = String(state.bestOf);
+  if (autoServeChk) autoServeChk.checked = state.autoServe;
+  if (wakeChk) wakeChk.checked = state.wakeLock;
+  if (themeSel) themeSel.value = state.theme;
+
+  updateWakeLockStatus();
+
+  // Dynamic page title with live score
+  document.title = `${state.sides[0].score}:${state.sides[1].score} · ${t('appName')}`;
+}
+
+function addScore(sideIdx, delta) {
+  if (delta > 0) {
+    const currentStatus = evaluateSetStatus();
+    if (currentStatus.kind === 'setWin' || currentStatus.kind === 'matchWin') {
+      showToast(t('setLockedToast'));
+      return;
+    }
+  }
+  const prev = state.sides[sideIdx].score;
+  const next = clampInt(prev + delta, 0, MAX_SCORE, prev);
+  if (next === prev) return;
+  pushUndo();
+  state.sides[sideIdx].score = next;
+
+  // Auto-rotate serve rules
+  if (state.autoServe && delta > 0) {
+    const rule = SPORTS[state.sport];
+    if (rule.serveMode === 'rally') {
+      state.serve = sideIdx;
+    } else if (rule.serveMode === 'tt') {
+      const a = state.sides[0].score;
+      const b = state.sides[1].score;
+      const total = a + b;
+      const target = effectiveTarget() || 11;
+      const inDeuce = a >= target - 1 && b >= target - 1;
+      if (inDeuce) {
+        state.serve = total % 2 === 0 ? state.lastServeStart : 1 - state.lastServeStart;
+      } else {
+        const block = Math.floor(total / 2);
+        state.serve = block % 2 === 0 ? state.lastServeStart : 1 - state.lastServeStart;
+      }
+    }
+  }
+
+  saveState();
+  const status = evaluateSetStatus();
+  const flipDirs = [null, null];
+  flipDirs[sideIdx] = delta >= 0 ? 1 : -1;
+  render(true, flipDirs);
+  triggerHaptic();
+
+  if (typeof FlipSound !== 'undefined') {
+    if (status.kind === 'setWin' || status.kind === 'matchWin') {
+      FlipSound.playSetWin();
+    } else {
+      FlipSound.playFlip(delta >= 0 ? 1 : -1);
+    }
+  }
+}
+
+function toggleServe(sideIdx) {
+  if (state.serve === sideIdx) return;
+  pushUndo();
+  state.serve = sideIdx;
+  const a = state.sides[0].score;
+  const b = state.sides[1].score;
+  if (a === 0 && b === 0) {
+    state.lastServeStart = sideIdx;
+  } else if (SPORTS[state.sport].serveMode === 'tt') {
+    // Keep manual serve correction intact on subsequent table-tennis points.
+    const total = a + b;
+    const target = effectiveTarget() || 11;
+    const inDeuce = a >= target - 1 && b >= target - 1;
+    const parity = inDeuce ? (total % 2) : (Math.floor(total / 2) % 2);
+    state.lastServeStart = parity === 0 ? sideIdx : 1 - sideIdx;
+  }
+  saveState();
+  render(false);
+  if (typeof FlipSound !== 'undefined') FlipSound.playFlip(1);
+}
+
+function adjustSet(sideIdx, delta = 1) {
+  const cur = state.sides[sideIdx].sets;
+  const next = delta < 0 ? Math.max(0, cur - 1) : (cur + 1) % (MAX_SETS + 1);
+  if (next === cur) return;
+  pushUndo();
+  state.sides[sideIdx].sets = next;
+  saveState();
+  render(false);
+  if (typeof FlipSound !== 'undefined') FlipSound.playFlip(delta < 0 ? -1 : 1);
+}
+
+function swapSides() {
+  pushUndo();
+  const temp = state.sides[0];
+  state.sides[0] = state.sides[1];
+  state.sides[1] = temp;
+  state.serve = 1 - state.serve;
+  state.lastServeStart = 1 - state.lastServeStart;
+  state.setHistory = state.setHistory.map(pair => [pair[1], pair[0]]);
+  saveState();
+  render(true, [1, 1]);
+  triggerHaptic();
+  if (typeof FlipSound !== 'undefined') FlipSound.playSwap();
+  showToast(t('swappedToast'));
+}
+
+function nextSet(swapAfter = false) {
+  const status = evaluateSetStatus();
+  pushUndo();
+  const a = state.sides[0].score;
+  const b = state.sides[1].score;
+  if (a > 0 || b > 0) {
+    state.setHistory.push([a, b]);
+  }
+  if (status.kind === 'setWin' && (status.side === 0 || status.side === 1)) {
+    state.sides[status.side].sets = clampInt(state.sides[status.side].sets + 1, 0, MAX_SETS, state.sides[status.side].sets);
+  }
+  state.sides[0].score = 0;
+  state.sides[1].score = 0;
+  state.lastServeStart = 1 - state.lastServeStart;
+  state.serve = state.lastServeStart;
+  if (swapAfter) {
+    const temp = state.sides[0];
+    state.sides[0] = state.sides[1];
+    state.sides[1] = temp;
+    state.serve = 1 - state.serve;
+    state.lastServeStart = 1 - state.lastServeStart;
+    state.setHistory = state.setHistory.map(pair => [pair[1], pair[0]]);
+  }
+  saveState();
+  render(true, [-1, -1]);
+  triggerHaptic();
+  if (typeof FlipSound !== 'undefined') FlipSound.playSwap();
+  showToast(swapAfter ? t('swapNextSetToast') : t('nextSetToast'));
+}
+
+function clearCurrentSet() {
+  const helpDialog = document.getElementById('helpDialog');
+  if (state.sides[0].score === 0 && state.sides[1].score === 0) {
+    if (helpDialog?.open) helpDialog.close();
+    return;
+  }
+  pushUndo();
+  state.sides[0].score = 0;
+  state.sides[1].score = 0;
+  saveState();
+  if (helpDialog?.open) helpDialog.close();
+  render(true, [-1, -1]);
+  if (typeof FlipSound !== 'undefined') FlipSound.playFlip(-1);
+  showToast(t('clearedSetToast'));
+}
+
+function newMatch() {
+  const btn = document.getElementById('newMatchBtn');
+  if (!confirmResetArmed) {
+    confirmResetArmed = true;
+    if (btn) btn.textContent = t('confirmNewMatchBtn');
+    if (confirmResetTimer) clearTimeout(confirmResetTimer);
+    confirmResetTimer = setTimeout(() => {
+      confirmResetArmed = false;
+      if (btn) btn.textContent = t('newMatchBtn');
+    }, 4000);
+    return;
+  }
+  confirmResetArmed = false;
+  if (confirmResetTimer) clearTimeout(confirmResetTimer);
+  if (btn) btn.textContent = t('newMatchBtn');
+  pushUndo();
+  state.sides[0].score = 0;
+  state.sides[1].score = 0;
+  state.sides[0].sets = 0;
+  state.sides[1].sets = 0;
+  state.serve = 0;
+  state.lastServeStart = 0;
+  state.setHistory = [];
+  saveState();
+  const helpDialog = document.getElementById('helpDialog');
+  if (helpDialog?.open) helpDialog.close();
+  render(true, [-1, -1]);
+  if (typeof FlipSound !== 'undefined') FlipSound.playSwap();
+  showToast(t('newMatchToast'));
+}
+
+function undoLast() {
+  if (undoStack.length === 0) return;
+  const snap = undoStack.pop();
+  const flipDirs = [
+    snap.sides[0].score === state.sides[0].score ? null : -1,
+    snap.sides[1].score === state.sides[1].score ? null : -1
+  ];
+  state.sport = snap.sport;
+  state.target = snap.target;
+  state.bestOf = snap.bestOf;
+  state.autoServe = snap.autoServe;
+  state.sides = snap.sides;
+  state.serve = snap.serve;
+  state.lastServeStart = snap.lastServeStart;
+  state.setHistory = Array.isArray(snap.setHistory) ? snap.setHistory : [];
+  saveState();
+  render(true, flipDirs);
+  if (typeof FlipSound !== 'undefined') FlipSound.playFlip(-1);
+}
+
+// Build non-sensitive share text & setup URL
+function buildShareText() {
+  const nameA = formatTeamName(0);
+  const nameB = formatTeamName(1);
+  const sets = `${state.sides[0].sets}-${state.sides[1].sets}`;
+  const sport = sportDisplayName(state.sport);
+  if (state.setHistory.length > 0) {
+    const historyStr = state.setHistory.map(pair => `${pair[0]}-${pair[1]}`).join(', ');
+    if (state.sides[0].score === 0 && state.sides[1].score === 0) {
+      return `${sport}: ${nameA} ${state.sides[0].sets} : ${state.sides[1].sets} ${nameB} (${historyStr})`;
+    }
+    return `${sport}: ${nameA} ${state.sides[0].score} : ${state.sides[1].score} ${nameB} (${t('setsLabel')} ${sets} · ${historyStr})`;
+  }
+  return `${sport}: ${nameA} ${state.sides[0].score} : ${state.sides[1].score} ${nameB} (${t('setsLabel')} ${sets})`;
+}
+
+function buildShareUrl() {
+  const params = new URLSearchParams();
+  params.set('sport', state.sport);
+  if (state.target !== SPORTS[state.sport].target) params.set('t', String(state.target));
+  if (state.bestOf !== SPORTS[state.sport].bestOf) params.set('bo', String(state.bestOf));
+  if (state.sides[0].name) params.set('a', state.sides[0].name);
+  if (state.sides[1].name) params.set('b', state.sides[1].name);
+  const base = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/flip-score/'
+    : location.origin + location.pathname;
+  return `${base}#${params.toString()}`;
+}
+
+async function copyText(text, successMsg) {
+  const statusEl = document.getElementById('shareStatus');
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast(successMsg);
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = successMsg;
+    }
+  } catch {
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = text;
+    }
+  }
+}
+
+async function handleShare() {
+  const text = buildShareText();
+  const url = buildShareUrl();
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t('appName'), text, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await copyText(`${text}\n${url}`, t('copiedScoreToast'));
+}
+
+// Render bold-highlighted guide paragraphs cleanly without raw HTML injection (R034)
+function setRichParagraph(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.replaceChildren();
+  const parts = String(text || '').split(/\*\*([^*]+)\*\*/g);
+  for (let i = 0; i < parts.length; i++) {
+    if (!parts[i]) continue;
+    if (i % 2 === 1) {
+      const strong = document.createElement('strong');
+      strong.textContent = parts[i];
+      el.append(strong);
+    } else {
+      el.append(document.createTextNode(parts[i]));
+    }
+  }
+}
+
+function applyLanguage(lang) {
+  activeLang = Object.hasOwn(messages, lang) ? lang : 'en';
+  document.documentElement.lang = activeLang;
+  document.documentElement.dir = activeLang === 'ar' ? 'rtl' : 'ltr';
+
+  const appTitle = document.getElementById('appTitle');
+  if (appTitle) appTitle.textContent = t('appName');
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.content = t('appName') + ' — ' + t('metaDesc');
+
+  const ver = document.getElementById('version');
+  if (ver && typeof RELEASE === 'string') {
+    ver.replaceChildren();
+    ver.append(document.createTextNode(`${RELEASE} · Beta `));
+    const span = document.createElement('span');
+    span.className = 'author-tag';
+    span.textContent = 'by TaiOne';
+    ver.append(span);
+  }
+
+  for (const el of document.querySelectorAll('[data-text]')) {
+    const key = el.dataset.text;
+    if (key) el.textContent = t(key);
+  }
+
+  const helpBtn = document.getElementById('help');
+  if (helpBtn) helpBtn.setAttribute('aria-label', t('help'));
+  const closeBtn = document.getElementById('close');
+  if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+  const teamClose = document.getElementById('teamDialogClose');
+  if (teamClose) teamClose.setAttribute('aria-label', t('close'));
+  const langSelect = document.getElementById('language');
+  if (langSelect) langSelect.setAttribute('aria-label', t('language'));
+  const soundTop = document.getElementById('soundToggleTop');
+  if (soundTop) {
+    soundTop.setAttribute('aria-label', t('soundLabel'));
+    soundTop.setAttribute('title', t('soundLabel'));
+  }
+
+  setRichParagraph('guideScoring', t('guideScoring'));
+  setRichParagraph('guideSides', t('guideSides'));
+  setRichParagraph('guideShortcuts', t('guideShortcuts'));
+  setRichParagraph('guidePrivacy', t('guidePrivacy'));
+
+  const moreApps = document.getElementById('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', `${t('moreApps')} (${t('opensNewTab')})`);
+
+  const offlineLink = document.getElementById('offline');
+  if (offlineLink) offlineLink.download = 'flip-score.html';
+
+  const autoOpt = document.querySelector('#language option[value="auto"]');
+  if (autoOpt) autoOpt.textContent = t('auto');
+
+  render(false);
+}
+
+function initLanguageSelect() {
+  const sel = document.getElementById('language');
+  if (!sel) return;
+  sel.replaceChildren();
+  const auto = document.createElement('option');
+  auto.value = 'auto';
+  auto.textContent = t('auto');
+  sel.append(auto);
+  for (const [code, dict] of Object.entries(messages)) {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = dict.name;
+    sel.append(opt);
+  }
+  let stored = null;
+  try { stored = localStorage.getItem('archive:flip-score:v002:' + LANG_KEY); } catch {}
+  sel.value = stored && Object.hasOwn(messages, stored) ? stored : 'auto';
+  sel.addEventListener('change', () => {
+    const val = sel.value;
+    try {
+      if (val === 'auto') localStorage.removeItem('archive:flip-score:v002:' + LANG_KEY);
+      else localStorage.setItem('archive:flip-score:v002:' + LANG_KEY, val);
+    } catch {}
+    applyLanguage(val === 'auto' ? detectLanguage(navigator.languages, navigator.language) : val);
+  });
+}
+
+function openTeamDialog(sideIdx) {
+  editingSide = sideIdx;
+  const dlg = document.getElementById('teamDialog');
+  const input = document.getElementById('teamDialogInput');
+  if (!dlg || !input) return;
+  input.value = state.sides[sideIdx].name;
+  input.placeholder = state.sides[sideIdx].id === 0 ? t('defaultTeamA') : t('defaultTeamB');
+  if (!dlg.open) dlg.showModal();
+  input.focus();
+  input.select();
+}
+
+function openHelpDialog() {
+  const helpDialog = document.getElementById('helpDialog');
+  confirmResetArmed = false;
+  if (confirmResetTimer) clearTimeout(confirmResetTimer);
+  const nmb = document.getElementById('newMatchBtn');
+  if (nmb) nmb.textContent = t('newMatchBtn');
+  const shareStatus = document.getElementById('shareStatus');
+  if (shareStatus) shareStatus.hidden = true;
+  if (helpDialog && !helpDialog.open) helpDialog.showModal();
+}
+
+function bindEvents() {
+  const helpDialog = document.getElementById('helpDialog');
+  const teamDialog = document.getElementById('teamDialog');
+
+  document.getElementById('help')?.addEventListener('click', openHelpDialog);
+
+  document.getElementById('soundToggleTop')?.addEventListener('click', () => {
+    state.sound = !state.sound;
+    saveState();
+    render(false);
+    if (state.sound && typeof FlipSound !== 'undefined') FlipSound.playFlip(1);
+    showToast(state.sound ? t('soundOnToast') : t('soundOffToast'));
+  });
+
+  // Main plate +1 and side controls
+  document.getElementById('flapBtnA')?.addEventListener('click', () => addScore(0, 1));
+  document.getElementById('flapBtnB')?.addEventListener('click', () => addScore(1, 1));
+  document.getElementById('minusBtnA')?.addEventListener('click', () => addScore(0, -1));
+  document.getElementById('minusBtnB')?.addEventListener('click', () => addScore(1, -1));
+  document.getElementById('plus2BtnA')?.addEventListener('click', () => addScore(0, 2));
+  document.getElementById('plus3BtnA')?.addEventListener('click', () => addScore(0, 3));
+  document.getElementById('plus2BtnB')?.addEventListener('click', () => addScore(1, 2));
+  document.getElementById('plus3BtnB')?.addEventListener('click', () => addScore(1, 3));
+  document.getElementById('serveBtnA')?.addEventListener('click', () => toggleServe(0));
+  document.getElementById('serveBtnB')?.addEventListener('click', () => toggleServe(1));
+  const setBtnA = document.getElementById('setBtnA');
+  const setBtnB = document.getElementById('setBtnB');
+  setBtnA?.addEventListener('click', () => adjustSet(0, 1));
+  setBtnB?.addEventListener('click', () => adjustSet(1, 1));
+  setBtnA?.addEventListener('contextmenu', e => { e.preventDefault(); adjustSet(0, -1); });
+  setBtnB?.addEventListener('contextmenu', e => { e.preventDefault(); adjustSet(1, -1); });
+  document.getElementById('teamNameBtnA')?.addEventListener('click', () => openTeamDialog(0));
+  document.getElementById('teamNameBtnB')?.addEventListener('click', () => openTeamDialog(1));
+
+  document.getElementById('swapBtn')?.addEventListener('click', swapSides);
+  document.getElementById('undoBtn')?.addEventListener('click', undoLast);
+  document.getElementById('nextSetBtn')?.addEventListener('click', () => nextSet(false));
+  document.getElementById('swapNextSetBtn')?.addEventListener('click', () => nextSet(true));
+  document.getElementById('shareWinBtn')?.addEventListener('click', handleShare);
+
+  // Share buttons in Help
+  document.getElementById('shareBtn')?.addEventListener('click', handleShare);
+  document.getElementById('copyScoreBtn')?.addEventListener('click', () => copyText(buildShareText(), t('copiedScoreToast')));
+  document.getElementById('copyUrlBtn')?.addEventListener('click', () => copyText(buildShareUrl(), t('copiedLinkToast')));
+
+  // Settings controls
+  document.getElementById('sportSelect')?.addEventListener('change', e => {
+    const sport = e.target.value;
+    if (!Object.hasOwn(SPORTS, sport)) return;
+    pushUndo();
+    const rule = SPORTS[sport];
+    state.sport = sport;
+    state.target = rule.target;
+    state.bestOf = rule.bestOf;
+    state.autoServe = rule.autoServe;
+    // Reset stale scores/sets when switching to a different sport (reversible via Undo).
+    state.sides[0].score = 0;
+    state.sides[1].score = 0;
+    state.sides[0].sets = 0;
+    state.sides[1].sets = 0;
+    state.serve = 0;
+    state.lastServeStart = 0;
+    state.setHistory = [];
+    saveState();
+    render(false);
+  });
+
+  document.getElementById('targetScoreInput')?.addEventListener('change', e => {
+    state.target = clampInt(e.target.value, 0, MAX_SCORE, state.target);
+    saveState();
+    render(false);
+  });
+
+  document.getElementById('bestOfSelect')?.addEventListener('change', e => {
+    const val = Number(e.target.value);
+    if ([0, 1, 3, 5, 7].includes(val)) {
+      state.bestOf = val;
+      saveState();
+      render(false);
+    }
+  });
+
+  document.getElementById('themeSelect')?.addEventListener('change', e => {
+    state.theme = e.target.value === 'dark' ? 'dark' : 'light';
+    saveState();
+    render(false);
+  });
+
+  document.getElementById('autoServeToggle')?.addEventListener('change', e => {
+    state.autoServe = Boolean(e.target.checked);
+    saveState();
+    render(false);
+  });
+
+  document.getElementById('soundToggle')?.addEventListener('change', e => {
+    state.sound = Boolean(e.target.checked);
+    saveState();
+    render(false);
+    if (state.sound && typeof FlipSound !== 'undefined') FlipSound.playFlip(1);
+  });
+
+  document.getElementById('wakeLockToggle')?.addEventListener('change', e => {
+    state.wakeLock = Boolean(e.target.checked);
+    saveState();
+    syncWakeLock();
+  });
+
+  document.getElementById('resetSetBtn')?.addEventListener('click', clearCurrentSet);
+  document.getElementById('newMatchBtn')?.addEventListener('click', newMatch);
+
+  // Team rename dialog
+  document.getElementById('teamDialogForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('teamDialogInput');
+    if (input) {
+      state.sides[editingSide].name = sanitizeName(input.value);
+      saveState();
+      render(false);
+    }
+    teamDialog?.close();
+  });
+  document.getElementById('teamDialogCancel')?.addEventListener('click', () => teamDialog?.close());
+  document.getElementById('teamDialogClose')?.addEventListener('click', () => teamDialog?.close());
+
+  // Error recovery banner reset button (works safely both online and in offline.html)
+  document.getElementById('errorReset')?.addEventListener('click', () => {
+    try { localStorage.removeItem('archive:flip-score:v002:' + STORAGE_KEY); } catch {}
+    state = defaultState();
+    undoStack.length = 0;
+    const banner = document.getElementById('errorBanner');
+    if (banner) banner.hidden = true;
+    render(false);
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented) return;
+    const tag = (e.target?.tagName || '').toLowerCase();
+    const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === 'Escape') return; // dialog handles Escape natively
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inInput) {
+      e.preventDefault();
+      undoLast();
+      return;
+    }
+    if (inInput || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (helpDialog?.open || teamDialog?.open) return;
+
+    const key = e.key.toLowerCase();
+    if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      e.preventDefault();
+      openHelpDialog();
+    } else if (key === 'a' || key === 'q' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      addScore(0, 1);
+    } else if (key === 'z') {
+      e.preventDefault();
+      addScore(0, -1);
+    } else if (key === 'l' || key === 'p' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      addScore(1, 1);
+    } else if (key === 'm') {
+      e.preventDefault();
+      addScore(1, -1);
+    } else if (key === 's') {
+      e.preventDefault();
+      swapSides();
+    } else if (key === 'u') {
+      e.preventDefault();
+      undoLast();
+    } else if (key === 'v' || e.key === ' ') {
+      e.preventDefault();
+      toggleServe(1 - state.serve);
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncWakeLock();
+  });
+}
+
+// Global error safety net
+function installErrorHandlers() {
+  const showErr = () => {
+    const banner = document.getElementById('errorBanner');
+    if (banner) banner.hidden = false;
+  };
+  window.addEventListener('error', showErr);
+  window.addEventListener('unhandledrejection', showErr);
+}
+
+installErrorHandlers();
+initLanguageSelect();
+applyLanguage(resolveLanguage());
+bindEvents();
+syncWakeLock();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'flip-score-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
